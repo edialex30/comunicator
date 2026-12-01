@@ -1,0 +1,5 @@
+# Fișierele text se păstrează cu LF; modelul, WebAssembly și imaginile rămân neatinse.
+* text=auto eol=lf
+*.wasm binary
+*.task binary
+*.png binary
