@@ -5,7 +5,6 @@ import { h, canFullscreen } from './dom.js';
 export function featureButtons(app) {
   const features = [
     ['headSetup', 'DA/NU din cap'],
-    ['answers', 'DA/NU cu însoțitor'],
     ['start', 'Scrie un mesaj'],
   ];
   return features.map(([screen, label]) => h('button', { type: 'button', class: 'btn menu-item',

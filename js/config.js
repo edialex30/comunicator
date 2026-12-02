@@ -2,7 +2,7 @@
 import { GROUPS, COMMON } from './spelling.js';
 
 // Crește la fiecare publicare. Aceeași valoare trebuie să fie și în sw.js (un test verifică asta).
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 export const STAGE = 2;
 
 // Valori implicite pentru gesturi. Duratele sunt în milisecunde.

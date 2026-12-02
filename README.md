@@ -16,10 +16,6 @@ Inelul arată progresul. Telefonul așteaptă fiecare mișcare și deschide auto
 
 Pune o întrebare și apasă **Așteaptă răspunsul**. Din poziția de mijloc, capul spre stânga alege **NU**, iar spre dreapta **DA**. Răspunsul ales rămâne evidențiat până la **Întrebare nouă**. Calibrarea salvată pe telefon poate fi refolosită.
 
-## DA/NU cu însoțitor
-
-Însoțitorul pune o întrebare și atinge **NU** în stânga sau **DA** în dreapta când vede semnul convenit din degete. Poate aștepta oricât. Această funcție merge fără cameră.
-
 ## Scriere pe telefon
 
 Alege **Scrie un mesaj** și apoi **Scriere cu însoțitor**. Literele apar pe rând în același loc. Un singur semn alege litera afișată. După primele litere apar cuvinte întregi și au prioritate literele care continuă un cuvânt cunoscut. Însoțitorul poate trece imediat la următoarea opțiune sau deschide direct **Expresii**. Din **Mesaj** se poate corecta textul sau se poate rosti cu vocea românească instalată. Mesajul în curs se păstrează pe telefon.

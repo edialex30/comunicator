@@ -166,20 +166,17 @@ p { margin: 0.4em 0; }
   color: var(--fg);
   font: inherit;
   line-height: 1;
-  cursor: pointer;
 }
 .answer-option strong { font-size: calc(clamp(36px, 13vw, 84px) * var(--write-scale)); }
 @supports (font-size: 1cqi) {
   .answer-option strong { font-size: min(65cqi, calc(clamp(36px, 13vw, 84px) * var(--write-scale))); }
 }
 .answer-arrow { margin-bottom: 8px; font-size: clamp(24px, 7vw, 48px); }
-.answer-option:disabled { cursor: default; opacity: 1; }
-.answer-option:focus-visible { outline: 4px solid var(--info); outline-offset: 3px; }
 .answer-option.chosen { background: var(--answer-focus); color: var(--answer-ink); border-color: var(--answer-focus); }
 .answered .answer-option:not(.chosen) { opacity: .48; }
 .answers > .btn, .answers > .start-status { margin-top: 16px; }
 .answer-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto; }
-body:is([data-screen="home"], [data-screen="headSetup"], [data-screen="answers"], [data-screen="start"], [data-screen="assisted"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
+body:is([data-screen="home"], [data-screen="headSetup"], [data-screen="start"], [data-screen="assisted"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
 body:is([data-screen="headAnswers"], [data-screen="headCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
 
 /* ---------- indicatorul permanent */

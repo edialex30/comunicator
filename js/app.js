@@ -270,7 +270,7 @@ class App {
       this.applyConfig();
       this.started = true;
       this._updateSimPad();
-      if (target === 'answers' || target === 'headCalibration') {
+      if (target === 'headAnswers' || target === 'headCalibration') {
         this.show(target === 'headCalibration' ? target : this.headDestination());
         return;
       }
@@ -289,14 +289,14 @@ class App {
   }
 
   setSimulation(on) {
-    const answers = ['answers', 'headSetup', 'headAnswers', 'headCalibration'].includes(this.mode);
+    const head = ['headSetup', 'headAnswers', 'headCalibration'].includes(this.mode);
     this.simulator.release();
     this.settings.simulation = !!on;
     this.saveSettings();
     this.started = false;
     this._updateSimPad();
-    this.show(answers ? 'headSetup' : 'start');
-    return this.start({ simulation: !!on, target: answers ? 'answers' : 'write' });
+    this.show(head ? 'headSetup' : 'start');
+    return this.start({ simulation: !!on, target: head ? 'headAnswers' : 'write' });
   }
 
   _wirePipeline() {
@@ -484,7 +484,7 @@ class App {
       let scr;
       if (name === 'home') scr = createHomeScreen(this);
       else if (name === 'headSetup') scr = createHeadSetup(this);
-      else if (name === 'answers' || name === 'headAnswers') scr = createAnswersScreen(this, name === 'headAnswers');
+      else if (name === 'headAnswers') scr = createAnswersScreen(this);
       else if (name === 'headCalibration') scr = createHeadCalibration(this);
       else if (name === 'calibration') scr = createCalibrationScreen(this);
       else if (name === 'movements') scr = createMovementsScreen(this);

@@ -7,7 +7,7 @@ export function createHeadSetup(app) {
   const simulation = app.started && app.simMode;
   const saved = validHeadPair(simulation ? app.headCals.sim : app.headCals.real);
   const start = target => app.start({ target, simulation });
-  const use = h('button', { class: 'btn btn-primary', hidden: !saved, onclick: () => start('answers') }, 'Folosește calibrarea salvată');
+  const use = h('button', { class: 'btn btn-primary', hidden: !saved, onclick: () => start('headAnswers') }, 'Folosește calibrarea salvată');
   const calibrate = h('button', { class: saved ? 'btn' : 'btn btn-primary', onclick: () => start('headCalibration') }, 'Calibrează');
   const status = h('p', { class: 'start-status', role: 'status' });
   const el = h('section', { class: 'screen feature-home' }, h('h1', {}, 'DA/NU din cap'),
