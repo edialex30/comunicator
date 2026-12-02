@@ -49,16 +49,19 @@ function directLetters(text, phrases, settings) {
 }
 
 export class SpellingBoard {
-  constructor(text, phrases, settings) {
+  constructor(text, phrases, settings, suggestIdeas = null) {
     this.text = text;
     this.phrases = phrases;
     this.settings = settings;
+    this.suggestIdeas = suggestIdeas;
     this.home();
   }
 
   home() {
     const s = this.settings;
-    const words = s.predictions ? completions(this.text, this.phrases, s.dictionary).slice(0, s.predictions) : [];
+    const prefix = this.text.match(wordAtEnd)?.[0];
+    const ideas = s.predictions && prefix && this.suggestIdeas ? this.suggestIdeas(prefix) : [];
+    const words = s.predictions ? phraseList([...ideas, ...completions(this.text, this.phrases, s.dictionary)]).slice(0, s.predictions) : [];
     const grouped = s.letterMode === 'groups';
     this.page = grouped ? 'Grupuri de litere' : 'Alege litera';
     const sections = {
@@ -70,6 +73,7 @@ export class SpellingBoard {
       edit: this.text && (s.allowSpeak || s.allowDelete || s.allowClear) ? [item('edit', 'Mesaj')] : [],
     };
     this.items = s.sectionOrder.flatMap(key => sections[key]);
+    if (s.returnToReplies) this.items.push(item('replies', 'Înapoi la replici'));
     this.index = 0;
   }
 
@@ -107,6 +111,7 @@ export class SpellingBoard {
           s.allowSpace && item('space', 'Spațiu'),
           s.allowDelete && item('delete', 'Șterge o literă'),
           s.allowClear && item('new', 'Mesaj nou'),
+          s.returnToReplies && item('replies', 'Înapoi la replici'),
         ].filter(Boolean));
         return;
       case 'new':

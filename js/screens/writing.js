@@ -4,12 +4,21 @@ import { load, save } from '../store.js';
 import { SpellingBoard } from '../spelling.js';
 import { MOVEMENTS, ACTIONS, activeMovements, MovementInput, writingControls } from '../movements.js';
 import { vocabulary } from './writing-settings.js';
+import { ideaMatches, QUESTIONS } from '../conversation.js';
+import { beginMeasure, finishMeasure, reviseMeasure } from './measurements.js';
 
 export function createWritingScreen(app) {
-  const draftKey = app.simMode ? 'draftSim' : 'draft';
-  const saved = load(draftKey, '');
-  const s = writingControls(app.settings);
-  const board = new SpellingBoard(typeof saved === 'string' ? saved : '', vocabulary(s), s);
+  const replying = app.writingKind === 'reply' && app.replyRound;
+  const ideas = app.writingKind === 'idea';
+  const draftKey = (ideas ? 'ideaDraft' : 'draft') + (app.simMode ? 'Sim' : '');
+  const saved = replying ? replying.draft : load(draftKey, '');
+  const s = { ...writingControls(app.settings), returnToReplies: !!replying };
+  const phrases = vocabulary(s);
+  const suggestions = [...phrases, ...(s.questionLibrary ?? QUESTIONS).flatMap(q => q.replies)];
+  const board = new SpellingBoard(typeof saved === 'string' ? saved : '', phrases, s,
+    ideas || replying ? prefix => ideaMatches(prefix, suggestions) : null);
+  const kind = ideas ? 'idea' : 'free';
+  let trial = replying ? replying.trial : !board.text ? beginMeasure(app, kind) : null;
   const custom = ['custom', 'headEyes'].includes(s.writeGesture) ? new MovementInput(s, app.writingSamples()) : null;
   const instructions = custom ? activeMovements(s).map(id => MOVEMENTS[id] + ' → ' + ACTIONS[s.bindings[id]]).join(' · ') : '';
   const gaze = app.settings.writeGesture === 'gaze';
@@ -25,7 +34,7 @@ export function createWritingScreen(app) {
   const pause = h('button', { class: 'btn btn-ghost', onclick: () => app.togglePauseManual() });
   const setup = h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii');
   const el = h('section', { class: 'screen writer' },
-    h('h1', {}, 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, pause, setup));
+    h('h1', {}, replying ? replying.question : ideas ? 'Pornesc de la o idee' : 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, pause, setup));
   el.style.setProperty('--write-scale', s.fontPercent / 100);
   card.style.backgroundColor = s.focusColor;
   card.style.color = s.focusInk;
@@ -58,7 +67,7 @@ export function createWritingScreen(app) {
 
   function describe() {
     const option = board.current;
-    page.textContent = board.page;
+    page.textContent = (ideas || replying) && board.page === 'Alege litera' ? 'Inițială, literă sau sugestie' : board.page;
     focus.textContent = option.label;
     card.dataset.kind = option.action;
     const upcoming = board.items[(board.index + 1) % board.items.length];
@@ -91,10 +100,25 @@ export function createWritingScreen(app) {
     let action;
     if (command === 'next' || command === 'previous') board.next(command === 'next' ? 1 : -1);
     else action = command === 'choose' ? board.choose() : board.run(command);
-    if (board.text !== before && !save(draftKey, board.text)) showToast('Mesajul poate fi păstrat doar până închizi aplicația.');
+    if (action === 'replies' && replying) { app.show('conversation'); return; }
+    if (board.text !== before) {
+      if (replying) replying.draft = board.text;
+      else if (!save(draftKey, board.text)) showToast('Mesajul poate fi păstrat doar până închizi aplicația.');
+      if (!replying) {
+        if (action === 'clear' || (!trial && !board.text)) trial = beginMeasure(app, kind);
+        else reviseMeasure(trial);
+      }
+    }
     resetInput();
     describe();
     if (action === 'speak') {
+      finishMeasure(trial, board.text);
+      if (replying) {
+        replying.selected = board.text.trim();
+        replying.speakOnReturn = true;
+        app.show('conversation');
+        return;
+      }
       const id = narration;
       speaking = true;
       app.speech.say(board.text.trim(), { localOnly: true }).then(ok => {

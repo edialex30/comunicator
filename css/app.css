@@ -191,6 +191,15 @@ body:is([data-screen="headAnswers"], [data-screen="phraseBoard"], [data-screen="
 .phrase-column li { padding: 0.6em 0; font-size: calc(clamp(20px, 5.2vw, 34px) * var(--phrase-scale)); font-weight: 650; line-height: 1.18; overflow-wrap: anywhere; }
 .phrase-column li + li { border-top: 1px solid var(--line); }
 .phrase-column .phrase-command { color: var(--info); }
+.conversation form { display: grid; gap: 10px; }
+.conversation form :is(textarea, select, input[type="text"]) { box-sizing: border-box; width: 100%; font: inherit; }
+.conversation input[type="text"] { padding: 10px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.conversation details label { display: block; margin-top: 12px; }
+.conversation .reply-option { margin: 0.55em 0; font-size: calc(clamp(22px, 5.2vw, 36px) * var(--phrase-scale)); font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.conversation h1 { overflow-wrap: anywhere; }
+.conversation .phrase-column.holding { border-color: var(--phrase-focus); box-shadow: inset 0 0 0 2px var(--phrase-focus); }
+body:is([data-screen="conversationSetup"], [data-screen="ideaStart"], [data-screen="measures"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
+body:is([data-screen="conversation"], [data-screen="conversationCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
 .phrase-hint { color: var(--muted); margin: 12px 0; }
 .phrase-result { padding: 0.55em; margin: 10px 0; border-radius: 12px; color: var(--phrase-ink); background: var(--phrase-focus); font-size: calc(clamp(28px, 8vw, 54px) * var(--phrase-scale)); font-weight: 750; line-height: 1.12; overflow-wrap: anywhere; }
 

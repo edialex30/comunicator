@@ -7,6 +7,8 @@ export function featureButtons(app) {
   const features = [
     ...HEAD_FEATURES.map(f => [f.setup, f.label]),
     ['start', 'Scrie un mesaj'],
+    ['ideaStart', 'Pornesc de la o idee'],
+    ['measures', 'Măsurători'],
   ];
   return features.map(([screen, label]) => h('button', { type: 'button', class: 'btn menu-item',
     onclick: () => { app.menu.close(); app.openFeature(screen); } }, label));
@@ -55,7 +57,7 @@ export class Menu {
           a.started ? item('Ecran de test', () => a.show('test')) : null,
           a.started ? item(head ? 'Calibrează' : 'Calibrare', () => a.show(head?.calibration || 'calibration')) : null,
           a.started ? item(a.paused ? 'Reia' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
-          !['home', 'writingSettings'].includes(a.mode) ?
+          !['home', 'writingSettings', 'measures'].includes(a.mode) ?
             item(a.started && a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!(a.started && a.simMode))) : null,
           canFullscreen() ? item('Ecran complet', () => a.toggleFullscreen()) : null,
           item('Reîncarcă aplicația', () => location.reload(), 'btn-ghost')),

@@ -73,6 +73,7 @@ export function createWritingSettings(app) {
     section('Capul stânga/dreapta · DA/NU și expresii',
       numeric('headLeftMs', 'Cap spre stânga · durată (ms)', 100, 10000, 10),
       numeric('headRightMs', 'Cap spre dreapta · durată (ms)', 100, 10000, 10),
+      numeric('replyExtraMs', 'Întrebări · durată suplimentară pentru alte variante sau scriere (ms)', 300, 10000, 10),
       numeric('headTriggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
       numeric('headReleasePct', 'Prag de revenire la mijloc (%)', 1, 100)),
     field('writeGesture', 'Controlul tastaturii', 'select', { headEyes: 'Cap și privire', gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),

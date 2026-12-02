@@ -22,6 +22,20 @@ Alege **☰ Funcții → Expresii în două coloane**. Poți folosi calibrarea d
 
 **Editează expresiile** deschide lista personală folosită și la scriere. Pune fiecare expresie pe un rând. Poți regla câte opțiuni încap pe o pagină. Pentru liste mai lungi, alege **Alte expresii** cu capul.
 
+## Răspund la o întrebare
+
+Selectează funcția din meniu. După calibrarea capului, însoțitorul poate alege o întrebare salvată sau poate scrie una nouă. **Arată replicile** prezintă câte două răspunsuri. Întrebările și cuvintele asociate se potrivesc local cu replicile din listă. Pentru întrebări precum „Preferi jazz sau rock?”, telefonul poate folosi chiar cele două variante din întrebare. În **Personalizează întrebarea și replicile** poți edita răspunsurile, salva o întrebare sau elimina una din listă.
+
+Întoarce capul spre răspuns și revino la mijloc când coloana apare conturată. Telefonul afișează și rostește replica. Pentru alte variante, menține capul spre stânga. Pentru a compune chiar tu răspunsul, menține capul spre dreapta. Durata suplimentară se poate regla în **Reglaje și expresii**. După o alegere, stânga permite corectarea, iar dreapta repetă răspunsul.
+
+## Pornesc de la o idee
+
+Alege litere sau inițiale cu gesturile tastaturii. Cu lista inițială, „msp” sugerează „Mai stai puțin cu mine”. Sugestiile în română provin din expresiile personale și replicile întrebărilor salvate. Alege o sugestie pentru a o pune în mesaj, editeaz-o dacă dorești și alege **Rostește**. Poți oricând continua literă cu literă. Ciorna acestui mod se păstrează separat de cea din **Scrie un mesaj**.
+
+## Măsurători
+
+Activează **Măsoară timpul de comunicare** înainte de o probă. Ecranul arată separat rezultatele pentru întrebări, idei și scriere liberă. La întrebări, cronometrul pornește la afișarea replicilor. La scriere pornește la deschiderea unui mesaj gol. La alegerea răspunsului sau a comenzii **Rostește**, telefonul înregistrează timpul și numărul de cuvinte. Rezultatele includ timpul de citire și corectare. Repetarea unei replici nu adaugă o probă. Simulările și ciornele redeschise la jumătate sunt excluse. Poți consulta ultimele 100 de rezultate pe telefon.
+
 ## Scriere pe telefon
 
 Alege **Scrie un mesaj → Pornește cu capul și privirea**. Cu telefonul în poziția obișnuită, urmează indicațiile pentru mijloc, capul la stânga și la dreapta, apoi privirea în sus și în jos. Tastatura se deschide automat după calibrare. La următoarea pornire, folosește pozițiile salvate pe telefon.

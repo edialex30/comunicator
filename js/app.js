@@ -25,6 +25,8 @@ import { createMovementsScreen } from './screens/movements.js';
 import { createAnswersScreen } from './screens/answers.js';
 import { createGuidedCalibration, createHeadSetup, HEAD_FEATURES } from './screens/head-calibration.js';
 import { createPhraseScreen } from './screens/phrase-board.js';
+import { createConversationScreen } from './screens/conversation.js';
+import { createMeasuresScreen } from './screens/measurements.js';
 import { activeMovements, validHeadPair, writingControls } from './movements.js';
 
 // Înainte de orice altceva: nicio cerere nu are voie să plece de pe dispozitiv.
@@ -101,6 +103,8 @@ class App {
     this.starting = false;
     this.pipeline = null;
     this.mode = 'start';
+    this.writingKind = 'free';
+    this.replyRound = null;
     this.current = null;
     this._frameErrors = 0;
     this.screenEl = document.getElementById('screen');
@@ -307,12 +311,14 @@ class App {
 
   setSimulation(on) {
     const head = this.headFeature();
+    this.replyRound = null;
+    if (this.writingKind === 'reply') this.writingKind = 'free';
     this.simulator.release();
     this.settings.simulation = !!on;
     this.saveSettings();
     this.started = false;
     this._updateSimPad();
-    this.show(head?.setup || 'start');
+    this.show(head?.setup || this.writingSetup());
     return this.start({ simulation: !!on, target: head?.active || 'write' });
   }
 
@@ -448,8 +454,14 @@ class App {
   }
 
   // ---------- ecrane
+  writingSetup() {
+    return this.writingKind === 'idea' ? 'ideaStart' : 'start';
+  }
+
   openFeature(name) {
     if (this.starting) return;
+    this.replyRound = null;
+    this.writingKind = name === 'ideaStart' ? 'idea' : 'free';
     const head = this.headFeature(name);
     if (!head) return this.openWithoutCamera(name);
     this.setPaused(false, 'însoțitor');
@@ -507,6 +519,8 @@ class App {
       else if (head?.setup === name) scr = createHeadSetup(this, head);
       else if (name === 'headAnswers') scr = createAnswersScreen(this);
       else if (name === 'phraseBoard') scr = createPhraseScreen(this);
+      else if (name === 'conversation') scr = createConversationScreen(this);
+      else if (name === 'measures') scr = createMeasuresScreen(this);
       else if (head?.calibration === name || name === 'writingCalibration') scr = createGuidedCalibration(this, name === 'writingCalibration');
       else if (name === 'calibration') scr = createCalibrationScreen(this);
       else if (name === 'movements') scr = createMovementsScreen(this);

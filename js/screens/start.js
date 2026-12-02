@@ -11,6 +11,7 @@ export function createHomeScreen(app) {
 }
 
 export function createStartScreen(app) {
+  const ideas = app.writingKind === 'idea';
   const status = h('p', { class: 'start-status', role: 'status', 'aria-live': 'polite' });
   const savedMode = app.settings.writeGesture;
   const start = (mode, simulation = false) => {
@@ -43,7 +44,8 @@ export function createStartScreen(app) {
   const el = h(
     'section',
     { class: 'screen start' },
-    h('h1', { class: 'start-title' }, 'Scrie un mesaj'),
+    h('h1', { class: 'start-title' }, ideas ? 'Pornesc de la o idee' : 'Scrie un mesaj'),
+    ideas && h('p', { class: 'start-help' }, 'Alege primele litere ale cuvintelor. De exemplu, „msp” poate propune „Mai stai puțin cu mine”. Poți edita sugestia sau scrie mesajul literă cu literă.'),
     btn,
     h('ul', { class: 'plain start-gestures' }, ...legend),
     h('p', { class: 'start-help' }, 'Prima dată, camera te ghidează prin pozițiile de calibrare. Între două gesturi, revino la mijloc.'),

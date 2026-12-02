@@ -6,6 +6,7 @@ import { GuidedMovementCalibration, validHeadPair, writingControls } from '../mo
 export const HEAD_FEATURES = [
   { label: 'DA/NU din cap', setup: 'headSetup', active: 'headAnswers', calibration: 'headCalibration' },
   { label: 'Expresii în două coloane', setup: 'phraseSetup', active: 'phraseBoard', calibration: 'phraseCalibration' },
+  { label: 'Răspund la o întrebare', setup: 'conversationSetup', active: 'conversation', calibration: 'conversationCalibration' },
 ];
 
 export function createHeadSetup(app, feature) {
@@ -17,7 +18,8 @@ export function createHeadSetup(app, feature) {
   const status = h('p', { class: 'start-status', role: 'status' });
   const phrases = feature.active === 'phraseBoard';
   const el = h('section', { class: 'screen feature-home' }, h('h1', {}, feature.label),
-    h('p', {}, phrases ? 'Întoarce capul spre coloana cu expresia dorită. Revino la mijloc între alegeri. Telefonul rostește expresia aleasă.'
+    h('p', {}, feature.active === 'conversation' ? 'Însoțitorul scrie sau alege întrebarea. Întoarce capul spre replica dorită și revino la mijloc pentru a o rosti.'
+      : phrases ? 'Întoarce capul spre coloana cu expresia dorită. Revino la mijloc între alegeri. Telefonul rostește expresia aleasă.'
       : 'Capul spre stânga alege NU. Capul spre dreapta alege DA.'),
     h('p', { class: 'muted' }, saved ? 'Poți folosi pozițiile capului salvate pe acest telefon.'
       : 'Ține telefonul în poziția obișnuită. Camera va măsura trei poziții ale capului.'), use, calibrate, status,
@@ -51,7 +53,8 @@ export function createGuidedCalibration(app, writing = false) {
   const cancel = () => {
     if (writing && app.writingCalibrated()) return app.show('write');
     if (!writing && validHeadPair(app.headPair())) return app.show(head.active);
-    app.openWithoutCamera(writing ? 'start' : head.setup);
+    if (writing && app.writingKind === 'reply' && app.replyRound) return app.show('conversation');
+    app.openWithoutCamera(writing ? app.writingSetup() : head.setup);
   };
   const el = h('section', { class: 'screen head-guide' }, step, instruction, ring, status,
     h('button', { class: 'btn btn-ghost', onclick: cancel }, 'Renunță'),
