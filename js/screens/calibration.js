@@ -72,7 +72,7 @@ export function createCalibrationScreen(app) {
         'div',
         { class: 'row' },
         h('button', { class: 'btn btn-primary', onclick: () => run(upBox.checked) }, 'ÎNCEPE CALIBRAREA'),
-        h('button', { class: 'btn btn-ghost', onclick: () => app.startAssisted() }, 'Scriere cu însoțitor'),
+        h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Schimbă gestul de scriere'),
       ),
       simHint(),
     );
@@ -219,7 +219,7 @@ export function createCalibrationScreen(app) {
       items.push(`Ochi folosiți: ${EYE_NAME[cal.eyeMode] || cal.eyeMode}.`);
     }
     const btns = [
-      h('button', { class: 'btn btn-primary', onclick: () => cal.ok ? app.show('write') : app.startAssisted() }, cal.ok ? 'Deschide tastatura' : 'Scriere cu însoțitor'),
+      h('button', { class: 'btn btn-primary', onclick: () => cal.ok ? app.show('write') : app.openWritingSettings() }, cal.ok ? 'Deschide tastatura' : 'Schimbă gestul de scriere'),
       h('button', { class: 'btn btn-ghost', onclick: showIntro }, 'Repetă calibrarea'),
     ];
     if (cal.suggestEyeMode && cal.alternative && cal.alternative.ok) {

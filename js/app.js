@@ -23,8 +23,8 @@ import { createWritingScreen } from './screens/writing.js';
 import { createWritingSettings } from './screens/writing-settings.js';
 import { createMovementsScreen } from './screens/movements.js';
 import { createAnswersScreen } from './screens/answers.js';
-import { createHeadCalibration, createHeadSetup } from './screens/head-calibration.js';
-import { activeMovements, validHeadPair } from './movements.js';
+import { createGuidedCalibration, createHeadSetup } from './screens/head-calibration.js';
+import { activeMovements, validHeadPair, writingControls } from './movements.js';
 
 // Înainte de orice altceva: nicio cerere nu are voie să plece de pe dispozitiv.
 installNetGuard();
@@ -86,6 +86,7 @@ class App {
     this.cals = { real: validCal(store.load('calibration', null)), sim: validCal(store.load('calibrationSim', null)) };
     this.motionCals = { real: store.load('motions', {}) || {}, sim: store.load('motionsSim', {}) || {} };
     this.headCals = { real: store.load('headPair', null), sim: store.load('headPairSim', null) };
+    this.writingPoses = { real: store.load('writingPoses', {}), sim: store.load('writingPosesSim', {}) };
     if (!savedSettings.writeGesture && this.cals.real && !this.cals.real.up.enabled) this.settings.writeGesture = 'blink';
     this.calHistory = (store.load('calHistory', []) || []).filter(validCal);
     this.sound = new Sound();
@@ -129,9 +130,10 @@ class App {
   }
 
   writingCalibrated() {
-    if (this.settings.writeGesture === 'custom') {
-      const ids = activeMovements(this.settings);
-      return ids.length > 0 && ids.every(id => this.motionSamples()[id]);
+    if (['headEyes', 'custom'].includes(this.settings.writeGesture)) {
+      const ids = activeMovements(writingControls(this.settings));
+      const samples = this.writingSamples();
+      return ids.length > 0 && ids.every(id => Number.isFinite(samples?.[id]?.span) && samples[id].span !== 0);
     }
     const cal = this.activeCalibration();
     return this.settings.writeGesture === 'gaze'
@@ -141,6 +143,15 @@ class App {
 
   motionSamples() {
     return this.motionCals[this.simMode ? 'sim' : 'real'];
+  }
+
+  writingSamples() {
+    return this.settings.writeGesture === 'headEyes' ? this.writingPoses[this.simMode ? 'sim' : 'real'] : this.motionSamples();
+  }
+
+  saveWritingPoses(poses) {
+    this.writingPoses[this.simMode ? 'sim' : 'real'] = poses;
+    return store.save(this.simMode ? 'writingPosesSim' : 'writingPoses', poses);
   }
 
   headPair() {
@@ -162,7 +173,7 @@ class App {
 
   writingDestination() {
     if (this.writingCalibrated()) return 'write';
-    return this.settings.writeGesture === 'custom' ? 'movements' : 'calibration';
+    return 'calibration';
   }
 
   applyConfig() {
@@ -274,6 +285,10 @@ class App {
         this.show(target === 'headCalibration' ? target : this.headDestination());
         return;
       }
+      if (this.settings.writeGesture === 'headEyes') {
+        this.show(this.writingDestination());
+        return;
+      }
       if (!this.speech.hasRomanian) {
         await this.speech.ready;
       }
@@ -337,7 +352,7 @@ class App {
   _onGesture(type, d) {
     try {
       if (['calibration', 'headSetup', 'headCalibration', 'headAnswers'].includes(this.mode) || !this.started) return;
-      if (this.menu.isOpen || document.hidden || ['movements', 'assisted', 'writingSettings'].includes(this.mode)) return;
+      if (this.menu.isOpen || document.hidden || ['movements', 'writingCalibration', 'writingSettings'].includes(this.mode)) return;
       if (this.mode === 'write') {
         this.current?.onGesture?.(type, d);
         if (this.settings.writeGesture === 'blink' && this.settings.pauseByBlink && this.writingCalibrated()) {
@@ -433,7 +448,7 @@ class App {
   // ---------- ecrane
   openFeature(name) {
     if (this.starting) return;
-    if (name !== 'headSetup') return this.startAssisted(name);
+    if (name !== 'headSetup') return this.openWithoutCamera(name);
     this.setPaused(false, 'însoțitor');
     this.simulator.release();
     this.show(this.started && validHeadPair(this.headPair()) ? 'headAnswers' : 'headSetup');
@@ -455,7 +470,7 @@ class App {
     this._updateSimPad();
   }
 
-  startAssisted(name = 'assisted') {
+  openWithoutCamera(name) {
     if (this.starting) return;
     this.sound.unlock();
     this.speech.unlock();
@@ -467,6 +482,7 @@ class App {
 
   show(name) {
     if (name === 'calibration' && this.settings.writeGesture === 'custom') name = 'movements';
+    if (name === 'calibration' && this.settings.writeGesture === 'headEyes') name = 'writingCalibration';
     try {
       this.current?.unmount?.();
     } catch (e) {
@@ -485,11 +501,11 @@ class App {
       if (name === 'home') scr = createHomeScreen(this);
       else if (name === 'headSetup') scr = createHeadSetup(this);
       else if (name === 'headAnswers') scr = createAnswersScreen(this);
-      else if (name === 'headCalibration') scr = createHeadCalibration(this);
+      else if (name === 'headCalibration' || name === 'writingCalibration') scr = createGuidedCalibration(this, name === 'writingCalibration');
       else if (name === 'calibration') scr = createCalibrationScreen(this);
       else if (name === 'movements') scr = createMovementsScreen(this);
       else if (name === 'test') scr = createTestScreen(this);
-      else if (name === 'assisted' || name === 'write') scr = createWritingScreen(this, name === 'assisted');
+      else if (name === 'write') scr = createWritingScreen(this);
       else if (name === 'writingSettings') scr = createWritingSettings(this);
       else scr = createStartScreen(this);
       this.screenEl.append(scr.el);
@@ -543,7 +559,7 @@ class App {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if ((this.menu.isOpen || ['assisted', 'writingSettings'].includes(this.mode)) && e.key !== 'Escape') return;
+      if ((this.menu.isOpen || this.mode === 'writingSettings') && e.key !== 'Escape') return;
       const space = e.code === 'Space' || e.key === ' ';
       if (this.started && this.simMode) {
         if (space) {
@@ -557,7 +573,7 @@ class App {
           return;
         }
         const motion = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-        if (motion && (this.settings.writeGesture === 'custom' || ['headCalibration', 'headAnswers'].includes(this.mode))) {
+        if (motion && (['custom', 'headEyes'].includes(this.settings.writeGesture) || ['headCalibration', 'headAnswers'].includes(this.mode))) {
           e.preventDefault();
           this.simulator[motion] = true;
           return;
@@ -631,10 +647,10 @@ class App {
 
   _updateSimPad() {
     const head = ['headCalibration', 'headAnswers'].includes(this.mode);
-    const on = this.started && this.simMode && (head || ['test', 'write', 'calibration', 'movements'].includes(this.mode));
+    const on = this.started && this.simMode && (head || ['test', 'write', 'calibration', 'writingCalibration', 'movements'].includes(this.mode));
     document.getElementById('sim-pad').hidden = !on;
     document.body.classList.toggle('sim-on', on);
-    document.body.classList.toggle('sim-custom', on && this.settings.writeGesture === 'custom');
+    document.body.classList.toggle('sim-custom', on && ['custom', 'headEyes'].includes(this.settings.writeGesture));
     document.body.classList.toggle('sim-head', on && head);
   }
 }

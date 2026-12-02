@@ -1,7 +1,8 @@
 // Ecranul de pornire. Butonul PORNEȘTE e necesar: browserele (mai ales pe iPhone) nu lasă o
 // pagină să pornească sunetul, vocea și camera fără o apăsare făcută de un om.
 
-import { h, isIOS, isStandalone, fmtDate } from '../ui/dom.js';
+import { h, isIOS, isStandalone } from '../ui/dom.js';
+import { ACTIONS } from '../movements.js';
 import { featureButtons } from '../ui/menu.js';
 
 export function createHomeScreen(app) {
@@ -11,12 +12,20 @@ export function createHomeScreen(app) {
 
 export function createStartScreen(app) {
   const status = h('p', { class: 'start-status', role: 'status', 'aria-live': 'polite' });
-  const btn = h('button', { class: 'btn btn-start', onclick: () => app.start({ simulation: false }) }, 'PORNEȘTE');
-  const simBtn = h('button', { class: 'btn btn-ghost', onclick: () => app.start({ simulation: true }) }, 'Pornește în simulare (fără cameră)');
-  const cal = app.cals.real;
-  const calInfo = cal
-    ? `Calibrare salvată: ${fmtDate(cal.createdAt)} · calitate ${cal.quality}.`
-    : 'Încă nu există o calibrare pe acest dispozitiv. Ea pornește automat după PORNEȘTE.';
+  const savedMode = app.settings.writeGesture;
+  const start = (mode, simulation = false) => {
+    if (app.starting) return;
+    app.settings.writeGesture = mode;
+    app.saveSettings();
+    return app.start({ simulation });
+  };
+  const btn = h('button', { class: 'btn btn-start', onclick: () => start('headEyes') }, 'Pornește cu capul și privirea');
+  const saved = h('button', { class: 'btn', hidden: savedMode === 'headEyes', onclick: () => start(savedMode) },
+    'Pornește cu reglajul salvat · ' + ({ gaze: 'privire în sus', blink: 'clipit', custom: 'gesturi personalizate' }[savedMode] || ''));
+  const simBtn = h('button', { class: 'btn btn-ghost', onclick: () => start(savedMode, true) }, 'Simulează controlul salvat');
+  const cmds = app.settings.headEyeBindings;
+  const legend = [['left', '← Cap'], ['right', 'Cap →'], ['up', '↑ Ochi'], ['down', '↓ Ochi']]
+    .filter(([id]) => cmds[id] !== 'off').map(([id, label]) => h('li', {}, h('strong', {}, label), ' · ' + ACTIONS[cmds[id]]));
 
   const hints = [];
   if (isIOS() && !isStandalone()) {
@@ -35,13 +44,13 @@ export function createStartScreen(app) {
     'section',
     { class: 'screen start' },
     h('h1', { class: 'start-title' }, 'Scrie un mesaj'),
-    h('button', { class: 'btn', onclick: () => app.startAssisted() }, 'Scriere cu însoțitor'),
     btn,
-    h('p', { class: 'start-help' }, 'Pornește camera pentru a alege literele prin gesturi.'),
+    h('ul', { class: 'plain start-gestures' }, ...legend),
+    h('p', { class: 'start-help' }, 'Prima dată, camera te ghidează prin pozițiile de calibrare. Între două gesturi, revino la mijloc.'),
     status,
+    saved,
     h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii'),
     simBtn,
-    h('p', { class: 'start-info' }, calInfo),
     ...hints,
   );
 
@@ -51,9 +60,7 @@ export function createStartScreen(app) {
       status.textContent = text || '';
       status.classList.toggle('error', !!isError);
       const busy = !!text && !isError;
-      btn.disabled = busy;
-      simBtn.disabled = busy;
-      btn.textContent = isError ? 'ÎNCEARCĂ DIN NOU' : 'PORNEȘTE';
+      btn.disabled = saved.disabled = simBtn.disabled = busy;
     },
   };
 }

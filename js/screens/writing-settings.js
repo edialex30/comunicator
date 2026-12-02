@@ -16,7 +16,11 @@ export function createWritingSettings(app) {
   const phrases = h('textarea', { rows: 6, value: vocabulary(app.settings).join('\n') });
   const controls = new Map();
   const section = (title, ...children) => h('details', { class: 'ts-box' }, h('summary', {}, title), ...children);
-  const label = (name, control) => h('label', { class: 'setting-field' }, name, control);
+  let fieldCount = 0;
+  const label = (name, control) => {
+    control.id = 'writing-field-' + ++fieldCount;
+    return h('div', { class: 'setting-field' }, h('label', { for: control.id }, name), control);
+  };
   function field(key, title, type, choices) {
     let node;
     if (type === 'select') {
@@ -43,11 +47,13 @@ export function createWritingSettings(app) {
       h('button', { type: 'button', class: 'btn-mini', disabled: i === 0, 'aria-label': 'Mai sus · ' + SECTIONS[key], onclick: () => move(i, i - 1) }, '↑'),
       h('button', { type: 'button', class: 'btn-mini', disabled: i === order.length - 1, 'aria-label': 'Mai jos · ' + SECTIONS[key], onclick: () => move(i, i + 1) }, '↓'))));
   }
-  const mappings = section('Comenzi pentru fiecare mișcare',
-    h('p', { class: 'muted' }, 'Alege „Gesturi personalizate” pentru a folosi aceste comenzi. Calibrează fiecare mișcare cu telefonul în poziția obișnuită.'),
-    ...Object.entries(MOVEMENTS).map(([id, name]) => h('fieldset', {},
-      h('legend', {}, name), field('bindings.' + id, 'Comandă', 'select', ACTIONS),
-      numeric('holdMs.' + id, 'Durata gestului (ms)', 100, 10000, 10))),
+  const commandFields = key => Object.entries(MOVEMENTS).filter(([id]) => key !== 'headEyeBindings' || id !== 'blink')
+    .map(([id, name]) => field(key + '.' + id, name, 'select', ACTIONS));
+  const headCommands = section('Comenzi pentru cap și privire',
+    ...commandFields('headEyeBindings'), check('headEyeAutoScan', 'Treci automat la următoarea opțiune'));
+  const customCommands = section('Comenzi pentru gesturi personalizate', ...commandFields('bindings'));
+  const mappings = section('Durata și sensibilitatea mișcărilor',
+    ...Object.entries(MOVEMENTS).map(([id, name]) => numeric('holdMs.' + id, name + ' · durată (ms)', 100, 10000, 10)),
     numeric('triggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
     numeric('releasePct', 'Prag de revenire la repaus (%)', 1, 100));
   const voiceOptions = { '': 'Automat (voce locală)' };
@@ -63,15 +69,16 @@ export function createWritingSettings(app) {
   }
   form.append(
     h('h1', {}, 'Reglaje și expresii'),
+    check('headSpeakGuidance', 'Rostește instrucțiunile de calibrare pentru cap și privire'),
     section('DA/NU din cap',
-      check('headSpeakGuidance', 'Rostește instrucțiunile de calibrare cu vocea românească locală'),
       numeric('headLeftMs', 'Cap spre stânga · NU · durată (ms)', 100, 10000, 10),
       numeric('headRightMs', 'Cap spre dreapta · DA · durată (ms)', 100, 10000, 10),
       numeric('headTriggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
       numeric('headReleasePct', 'Prag de revenire la mijloc (%)', 1, 100)),
-    field('writeGesture', 'Controlul tastaturii', 'select', { gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
+    field('writeGesture', 'Controlul tastaturii', 'select', { headEyes: 'Cap și privire', gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
+    headCommands, customCommands,
     numeric('scanMs', 'Timp pentru fiecare opțiune (ms)', 200, 30000, 10),
-    check('autoScan', 'Treci automat la următoarea opțiune'),
+    check('autoScan', 'Treci automat la următoarea opțiune în modul cu gesturi personalizate'),
     mappings,
     section('Litere și ordinea opțiunilor',
       field('letterMode', 'Cum alegi o literă', 'select', { direct: 'Direct, literă cu literă', groups: 'Întâi grupul, apoi litera' }),
@@ -109,13 +116,13 @@ export function createWritingSettings(app) {
   function finish() {
     let name = app.writingReturn || 'start';
     if (app.started && name === 'write') name = app.writingDestination();
-    if (app.started && ['calibration', 'movements'].includes(name)) name = app.settings.writeGesture === 'custom' ? 'movements' : 'calibration';
+    if (app.started && ['calibration', 'movements', 'writingCalibration'].includes(name)) name = 'calibration';
     app.show(name);
   }
   form.addEventListener('invalid', e => { const section = e.target.closest('details'); if (section) section.open = true; }, true);
   form.addEventListener('submit', e => {
     e.preventDefault();
-    const settings = { ...app.settings, bindings: { ...app.settings.bindings }, holdMs: { ...app.settings.holdMs } };
+    const settings = { ...app.settings, bindings: { ...app.settings.bindings }, headEyeBindings: { ...app.settings.headEyeBindings }, holdMs: { ...app.settings.holdMs } };
     for (const [path, node] of controls) {
       const [key, id] = path.split('.');
       let value = node.value;
@@ -136,8 +143,13 @@ export function createWritingSettings(app) {
     if (!settings.groups.length) return invalid(groups, 'Adaugă cel puțin o literă sau un simbol.');
     if (settings.headReleasePct >= settings.headTriggerPct) return invalid(controls.get('headReleasePct'), 'Pragul de revenire a capului trebuie să fie sub cel de activare.');
     if (settings.releasePct >= settings.triggerPct) return invalid(controls.get('releasePct'), 'Pragul de revenire trebuie să fie sub cel de activare.');
-    if (settings.writeGesture === 'custom' && !Object.values(settings.bindings).includes('choose')) {
-      return invalid(controls.get('bindings.up'), 'Pentru tastatura cu gesturi, atribuie comanda „Alege” cel puțin unei mișcări.');
+    for (const [key, scan] of [['headEyeBindings', settings.headEyeAutoScan], ['bindings', settings.autoScan]]) {
+      if (key === 'bindings' && settings.writeGesture !== 'custom') continue;
+      const actions = Object.values(settings[key]);
+      if (!actions.includes('choose')) return invalid(controls.get(key + '.up'), 'Atribuie comanda „Alege” cel puțin unei mișcări.');
+      if (!scan && !actions.some(action => ['next', 'previous'].includes(action))) {
+        return invalid(controls.get(key + '.right'), 'Alege un gest pentru schimbarea opțiunii sau pornește trecerea automată.');
+      }
     }
     settings.phrases = phraseList(phrases.value.split(/\r?\n/));
     if (!save('settings', settings)) {

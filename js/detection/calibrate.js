@@ -245,7 +245,7 @@ function computeForMode(input, mode, opts) {
       closure.feats.ear = { open: s1.ear.median, closed: s1.ear.median - 0.18, w: 1 };
     }
     const up = computeUp(input.upReps, clean, sel, closure.feats, closure.openThr, closure.closeThr);
-    if (!up.enabled) return fail(mode, 'Nu am putut deosebi privirea în sus de privirea spre ecran. Repoziționați telefonul sau încercați scrierea cu însoțitor.');
+    if (!up.enabled) return fail(mode, 'Nu am putut deosebi privirea în sus de privirea spre ecran. Repoziționați telefonul sau alegeți alt gest în reglaje.');
     return {
       ok: true, version: 1, gazeOnly: true, createdAt: Date.now(), eyeMode: mode,
       quality: up.dprime >= 5 ? 'excelentă' : 'bună', closure, up,

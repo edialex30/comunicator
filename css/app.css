@@ -124,6 +124,7 @@ p { margin: 0.4em 0; }
   color: #000;
 }
 .start-help { font-size: 19px; }
+.start .start-gestures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
 .start-status { min-height: 1.5em; font-size: 20px; color: var(--info); max-width: 680px; }
 .start-status.error {
   color: #fff;
@@ -176,8 +177,8 @@ p { margin: 0.4em 0; }
 .answered .answer-option:not(.chosen) { opacity: .48; }
 .answers > .btn, .answers > .start-status { margin-top: 16px; }
 .answer-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto; }
-body:is([data-screen="home"], [data-screen="headSetup"], [data-screen="start"], [data-screen="assisted"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
-body:is([data-screen="headAnswers"], [data-screen="headCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
+body:is([data-screen="home"], [data-screen="headSetup"], [data-screen="start"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
+body:is([data-screen="headAnswers"], [data-screen="headCalibration"], [data-screen="writingCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
 
 /* ---------- indicatorul permanent */
 #indicator {
@@ -508,10 +509,8 @@ body.sim-head #screen { padding-bottom: calc(var(--sab) + 86px); }
   background: var(--accent);
   color: #141200;
   font: inherit;
-  cursor: pointer;
+  text-align: center;
 }
-.write-card:focus-visible { outline: 4px solid white; outline-offset: 3px; }
-.write-card:disabled { background: var(--panel2); color: var(--muted); }
 .write-page { font-size: 17px; font-weight: 650; }
 .write-focus {
   align-self: center;
@@ -522,7 +521,7 @@ body.sim-head #screen { padding-bottom: calc(var(--sab) + 86px); }
   line-height: 1.1;
 }
 .write-card[data-kind="letter"] .write-focus { font-size: calc(clamp(64px, 17vw, 130px) * var(--write-scale)); }
-.write-card:disabled { opacity: .6; }
+.is-paused .write-card { opacity: .6; }
 .write-next { margin: 10px 0; text-align: center; overflow-wrap: anywhere; color: var(--muted); }
 .write-hint { margin: 16px 0; }
 .writer .row, .write-settings .row { justify-content: center; }

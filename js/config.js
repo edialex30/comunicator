@@ -2,7 +2,7 @@
 import { GROUPS, COMMON } from './spelling.js';
 
 // Crește la fiecare publicare. Aceeași valoare trebuie să fie și în sw.js (un test verifică asta).
-export const VERSION = '0.4.1';
+export const VERSION = '0.5.0';
 export const STAGE = 2;
 
 // Valori implicite pentru gesturi. Duratele sunt în milisecunde.
@@ -22,7 +22,9 @@ export const THRESHOLD_KEYS = Object.freeze(['closeThr', 'openThr', 'upThr', 'up
 
 // Setările păstrate pe dispozitiv.
 export const DEFAULT_SETTINGS = Object.freeze({
-  writeGesture: 'gaze',
+  writeGesture: 'headEyes',
+  headEyeBindings: { left: 'previous', right: 'next', up: 'choose', down: 'edit', blink: 'off' },
+  headEyeAutoScan: false,
   scanMs: 1500,
   readOptions: false,
   autoScan: true,

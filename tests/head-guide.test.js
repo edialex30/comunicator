@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GuidedHeadCalibration, validHeadPair } from '../js/movements.js';
+import { GuidedMovementCalibration, validHeadPair } from '../js/movements.js';
 
 function sequence() {
-  const guide = new GuidedHeadCalibration();
+  const guide = new GuidedMovementCalibration();
   let t = 0;
   function hold(nose, frames, interval = 100) {
     for (let i = 0; i < frames; i++) guide.update({ t: t += interval, face: nose !== null, values: { nose } });
@@ -55,4 +55,31 @@ test('mișcarea în centru, pierderea feței și suspendarea reiau doar poziția
   assert.equal(guide.step, 'right');
   hold(.13, 6);
   assert.equal(guide.step, 'done');
+});
+
+test('privirea se calibrează cu fața spre ecran, separat de rotație și de sensul opus', () => {
+  const guide = new GuidedMovementCalibration(['right', 'up', 'down']);
+  let t = 0;
+  const hold = (nose, iris, count = 11) => {
+    for (let n = 0; n < count; n++) guide.update({ t: t += 100, face: true, values: { nose, iris } });
+  };
+  hold(0, null, 40);
+  assert.equal(guide.step, 'center');
+  hold(0, 0, 31);
+  hold(-0.09, 0);
+  assert.equal(guide.step, 'up');
+  hold(-0.09, 0.06);
+  hold(0, -0.06);
+  assert.equal(guide.step, 'up');
+  hold(0, 0.06, 6);
+  guide.interrupt();
+  hold(0, 0.06, 5);
+  assert.equal(guide.step, 'up');
+  hold(0, 0.06);
+  hold(0, 0.06);
+  assert.equal(guide.step, 'down');
+  hold(0, -0.06);
+  assert.equal(guide.step, 'done');
+  assert.deepEqual(Object.keys(guide.pair), ['right', 'up', 'down']);
+  assert.ok(guide.pair.up.span > 0 && guide.pair.down.span < 0);
 });

@@ -18,9 +18,11 @@ Pune o întrebare și apasă **Așteaptă răspunsul**. Din poziția de mijloc, 
 
 ## Scriere pe telefon
 
-Alege **Scrie un mesaj** și apoi **Scriere cu însoțitor**. Literele apar pe rând în același loc. Un singur semn alege litera afișată. După primele litere apar cuvinte întregi și au prioritate literele care continuă un cuvânt cunoscut. Însoțitorul poate trece imediat la următoarea opțiune sau deschide direct **Expresii**. Din **Mesaj** se poate corecta textul sau se poate rosti cu vocea românească instalată. Mesajul în curs se păstrează pe telefon.
+Alege **Scrie un mesaj → Pornește cu capul și privirea**. Cu telefonul în poziția obișnuită, urmează indicațiile pentru mijloc, capul la stânga și la dreapta, apoi privirea în sus și în jos. Tastatura se deschide automat după calibrare. La următoarea pornire, folosește pozițiile salvate pe telefon.
 
-Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi apasă **PORNEȘTE**. Modul inițial folosește privirea în sus. Se calibrează poziția de repaus și privirea în sus. După calibrare, deschide tastatura. În timp ce persoana face gestul de alegere, opțiunea rămâne pe loc. Pentru următoarea selecție, privirea revine la repaus.
+Capul spre dreapta arată opțiunea următoare, iar spre stânga pe cea precedentă. Privirea în sus alege litera ori sugestia afișată. Privirea în jos deschide comenzile mesajului. Prima comandă este **Rostește**. Pentru a o alege, revino la mijloc și privește în sus. Tot aici găsești **Spațiu**, **Șterge o literă** și **Înapoi**. Între gesturi, revino la poziția de mijloc. Mesajul se păstrează pe telefon. Pentru rostire este necesară o voce românească locală.
+
+În **Reglaje și expresii → Comenzi pentru cap și privire** poți schimba sau opri un gest și poți activa avansul automat. De exemplu, pentru control cu o singură mișcare, lasă doar „Alege” și activează trecerea automată între opțiuni. Durata fiecărui gest și sensibilitatea se reglează separat. Sugestiile folosesc dicționarul și expresiile personale.
 
 ### Reglajele însoțitorului
 
@@ -38,7 +40,7 @@ Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi ap
    Safari și aplicația de pe ecranul principal își păstrează datele separat, așa că fă calibrarea
    din aplicația deschisă de pe iconiță.
 3. Pentru controlul cu capul, alege **DA/NU din cap**, apasă **Calibrează** și permite accesul la cameră.
-4. Pentru scriere cu camera, alege **Scrie un mesaj**, apoi **PORNEȘTE**. La prima folosire, parcurge calibrarea gestului ales. Ecranul de test și recalibrarea sunt în meniul ☰.
+4. Pentru scriere, alege **Scrie un mesaj → Pornește cu capul și privirea**. Ecranul de test și recalibrarea sunt în meniul ☰.
 
 După prima deschidere, aplicația merge și fără internet.
 
@@ -84,7 +86,7 @@ Pe laptop mai sunt și tastele: Spațiu = pauză, R = recalibrare, T = ecranul d
 
 ## Pe laptop (mai târziu)
 
-- Deschide aceeași adresă în Chrome sau Edge și apasă PORNEȘTE (aplicația trece pe ecran complet).
+- Deschide aceeași adresă în Chrome sau Edge și alege **Scrie un mesaj → Pornește cu capul și privirea**.
 - Vocea românească în Windows: Setări → Oră și limbă → Vorbire → Adăugați voci → Română (Microsoft Andrei).
   Chrome nu vede întotdeauna vocile instalate așa. Dacă pe ecranul de test, la Diagnostic, apare
   „Voce română: LIPSĂ”, încearcă Microsoft Edge. Etapa dedicată laptopului va rezolva complet problema.

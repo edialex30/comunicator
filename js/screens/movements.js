@@ -45,8 +45,7 @@ export function createMovementsScreen(app) {
   const el = h('section', { class: 'screen write-settings' }, h('h1', {}, 'Calibrare gesturi personalizate'),
     h('p', {}, 'Însoțitorul apasă când vede poziția indicată. Măsoară întâi repausul, apoi mișcarea aleasă.'),
     h('label', { class: 'setting-field' }, 'Gest de măsurat', choice), instruction, live, record, status, assignments, trial,
-    h('div', { class: 'row' }, go, h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Schimbă comenzile'),
-      h('button', { class: 'btn btn-ghost', onclick: () => app.startAssisted() }, 'Scriere cu însoțitor')));
+    h('div', { class: 'row' }, go, h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Schimbă comenzile')));
   draw();
   return {
     el,

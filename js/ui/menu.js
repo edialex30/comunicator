@@ -58,7 +58,7 @@ export class Menu {
             item(a.started && a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!(a.started && a.simMode))) : null,
           canFullscreen() ? item('Ecran complet', () => a.toggleFullscreen()) : null,
           item('Reîncarcă aplicația', () => location.reload(), 'btn-ghost')),
-        a.mode !== 'home' ? item('Ecran principal', () => a.startAssisted('home'), 'btn-ghost') : null,
+        a.mode !== 'home' ? item('Ecran principal', () => a.openWithoutCamera('home'), 'btn-ghost') : null,
         item('Închide meniul', () => {}, 'btn-ghost'),
         h('div', { class: 'menu-foot' }, `Comunicator · versiunea ${a.version} · etapa ${a.stage}`),
       ),

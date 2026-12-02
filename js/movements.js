@@ -7,7 +7,7 @@ export const MOVEMENTS = {
 export const ACTIONS = {
   off: 'Oprit', choose: 'Alege', next: 'Următoarea opțiune', previous: 'Opțiunea precedentă',
   home: 'Înapoi la tastatură', delete: 'Șterge o literă', space: 'Spațiu', speak: 'Rostește mesajul',
-  pause: 'Pauză / reluare', phrases: 'Deschide expresiile',
+  pause: 'Pauză / reluare', phrases: 'Deschide expresiile', edit: 'Comenzile mesajului',
 };
 const signals = {
   up: ['bsUp', 'iris'], down: ['bsDown', 'iris'], left: ['nose'], right: ['nose'], blink: ['bs', 'ear'],
@@ -41,6 +41,12 @@ export function trainMovement(id, resting, moving) {
 
 export const activeMovements = settings => Object.keys(MOVEMENTS).filter(id => settings.bindings[id] !== 'off');
 
+export function writingControls(settings) {
+  if (settings.writeGesture === 'headEyes') return { ...settings, bindings: settings.headEyeBindings, autoScan: settings.headEyeAutoScan };
+  const canNavigate = settings.writeGesture === 'custom' && Object.values(settings.bindings).some(cmd => ['next', 'previous'].includes(cmd));
+  return { ...settings, autoScan: settings.autoScan || !canNavigate };
+}
+
 export function headAnswerSettings(settings) {
   return {
     bindings: { up: 'off', down: 'off', blink: 'off', left: 'NU', right: 'DA' },
@@ -57,8 +63,10 @@ export function validHeadPair(pair) {
 }
 
 // Fiecare pas cere o poziție stabilă, observată în cadre consecutive.
-export class GuidedHeadCalibration {
-  constructor() {
+export class GuidedMovementCalibration {
+  constructor(movements = ['left', 'right']) {
+    this.steps = ['center', ...movements];
+    this.gazeSteps = movements.filter(id => id === 'up' || id === 'down');
     this.step = 'center';
     this.pair = {};
     this.interrupt();
@@ -84,14 +92,30 @@ export class GuidedHeadCalibration {
     if (frame.t - this.last > 400 || frame.t <= this.last) this.clearHold();
     this.last = frame.t;
     const center = this.step === 'center';
-    if (!center) {
+    const gaze = this.gazeSteps.includes(this.step);
+    const values = frame.values;
+    if (center && this.gazeSteps.some(id => !signals[id].some(key => Number.isFinite(values[key])))) {
+      this.interrupt();
+      return;
+    }
+    if (!center && !gaze) {
       const offset = nose - this.base;
-      const sameSide = this.step === 'right' && Math.sign(offset) === Math.sign(this.pair.left.span);
+      const sameSide = this.step === 'right' && this.pair.left && Math.sign(offset) === Math.sign(this.pair.left.span);
       if (Math.abs(offset) < this.minTurn || sameSide) { this.clearHold(); return; }
+    }
+    if (gaze) {
+      const direction = this.step === 'up' ? 1 : -1;
+      const visible = signals[this.step].some(key => {
+        const rest = this.eyeRest[key];
+        if (!rest || !Number.isFinite(values[key])) return false;
+        const delta = (values[key] - rest.base) * (key === 'iris' ? direction : 1);
+        return delta >= 4 * rest.noise;
+      });
+      if (!visible || Math.abs(nose - this.base) >= this.minTurn) { this.clearHold(); return; }
     }
     // O mișcare în curs sau o schimbare de direcție pornește o fereastră nouă.
     if (this.samples.length && Math.abs(nose - this.samples[0].nose) > 0.024) this.clearHold();
-    this.samples.push({ t: frame.t, nose });
+    this.samples.push({ ...values, t: frame.t });
     const duration = center ? 3000 : 900;
     this.progress = Math.min(1, (frame.t - this.samples[0].t) / duration);
     if (this.progress < 1 || this.samples.length < 6) return;
@@ -100,15 +124,19 @@ export class GuidedHeadCalibration {
       this.base = median(this.neutral.map(s => s.nose));
       const noise = median(this.neutral.map(s => Math.abs(s.nose - this.base))) * 1.48;
       this.minTurn = 4 * Math.max(floors.nose, noise);
-      this.step = 'left';
+      this.eyeRest = {};
+      for (const key of new Set(this.gazeSteps.flatMap(id => signals[id]))) {
+        const measured = this.neutral.map(v => v[key]).filter(Number.isFinite);
+        if (measured.length < 6) continue;
+        const base = median(measured);
+        this.eyeRest[key] = { base, noise: Math.max(floors[key], median(measured.map(v => Math.abs(v - base))) * 1.48) };
+      }
     } else {
       const sample = trainMovement(this.step, this.neutral, this.samples);
-      if (sample) {
-        this.pair[this.step] = sample;
-        if (this.step === 'left') this.step = 'right';
-        else if (validHeadPair(this.pair)) this.step = 'done';
-      }
+      if (!sample) { this.clearHold(); return; }
+      this.pair[this.step] = sample;
     }
+    this.step = this.steps[this.steps.indexOf(this.step) + 1] || 'done';
     this.clearHold();
   }
 }

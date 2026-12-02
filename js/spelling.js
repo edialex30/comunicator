@@ -104,6 +104,7 @@ export class SpellingBoard {
       case 'edit':
         this.submenu('Mesaj', [
           s.allowSpeak && item('speak', 'Rostește'),
+          s.allowSpace && item('space', 'Spațiu'),
           s.allowDelete && item('delete', 'Șterge o literă'),
           s.allowClear && item('new', 'Mesaj nou'),
         ].filter(Boolean));
