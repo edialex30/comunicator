@@ -2,6 +2,12 @@
 // pagină să pornească sunetul, vocea și camera fără o apăsare făcută de un om.
 
 import { h, isIOS, isStandalone, fmtDate } from '../ui/dom.js';
+import { featureButtons } from '../ui/menu.js';
+
+export function createHomeScreen(app) {
+  return { el: h('section', { class: 'screen feature-home' }, h('h1', {}, 'Comunicator'),
+    h('h2', {}, 'Alege o funcție'), ...featureButtons(app)) };
+}
 
 export function createStartScreen(app) {
   const status = h('p', { class: 'start-status', role: 'status', 'aria-live': 'polite' });
@@ -35,7 +41,6 @@ export function createStartScreen(app) {
     status,
     h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii'),
     simBtn,
-    h('button', { class: 'btn btn-ghost', onclick: () => app.startAssisted('answers') }, 'Înapoi la NU / DA'),
     h('p', { class: 'start-info' }, calInfo),
     ...hints,
   );

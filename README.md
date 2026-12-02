@@ -1,14 +1,24 @@
 # Comunicator
 
-Tastatură de comunicare în română pentru o persoană care folosește mișcări ale ochilor sau capului.
+Aplicație de comunicare în română. Alege o funcție la pornire sau din meniul **☰ Funcții** din dreapta sus.
 Merge în browser, fără cont și fără server. Camera e analizată pe dispozitiv, iar datele
 (calibrare, setări, istoric) rămân doar pe dispozitiv.
 
-## Răspunsuri NU / DA
+## DA/NU din cap
 
-La deschidere apar două răspunsuri fixe, **NU în stânga** și **DA în dreapta**. Însoțitorul pune o întrebare și atinge răspunsul când vede semnul convenit din degete. Poate aștepta oricât. Răspunsul ales rămâne evidențiat până la **Întrebare nouă**.
+Alege **DA/NU din cap** și apasă **Calibrează**. Ține telefonul în poziția obișnuită. Pe ecran apar pe rând trei instrucțiuni.
 
-Pentru răspuns independent, apasă **Activează răspunsul cu capul**. La prima folosire, măsoară pe rând poziția de mijloc, întoarcerea spre stânga persoanei și cea spre dreapta. Verifică ambele direcții în zona **Probă**. Apoi apasă **Deschide NU / DA**, pune întrebarea și atinge **Așteaptă răspunsul**. Din poziția de mijloc, capul spre stânga alege NU și capul spre dreapta alege DA. Lipsa unui gest lasă întrebarea deschisă. În **Reglaje și expresii** poți schimba durata fiecărei mișcări și sensibilitatea. Gesturile de scriere au propria calibrare.
+1. Stai nemișcat 3 secunde cu fața la ecran.
+2. Întoarce capul spre stânga.
+3. Întoarce capul spre dreapta.
+
+Inelul arată progresul. Telefonul așteaptă fiecare mișcare și deschide automat răspunsurile când a măsurat ambele direcții. Instrucțiunile se pot auzi dacă telefonul are o voce românească locală. În **Pentru însoțitor → Reglaje și expresii → DA/NU din cap** poți regla vocea de ghidare, duratele gesturilor pentru răspuns și sensibilitatea.
+
+Pune o întrebare și apasă **Așteaptă răspunsul**. Din poziția de mijloc, capul spre stânga alege **NU**, iar spre dreapta **DA**. Răspunsul ales rămâne evidențiat până la **Întrebare nouă**. Calibrarea salvată pe telefon poate fi refolosită.
+
+## DA/NU cu însoțitor
+
+Însoțitorul pune o întrebare și atinge **NU** în stânga sau **DA** în dreapta când vede semnul convenit din degete. Poate aștepta oricât. Această funcție merge fără cameră.
 
 ## Scriere pe telefon
 
@@ -31,7 +41,7 @@ Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi ap
    De acum înainte deschide aplicația de pe iconița **Comunicator**.
    Safari și aplicația de pe ecranul principal își păstrează datele separat, așa că fă calibrarea
    din aplicația deschisă de pe iconiță.
-3. Ecranul NU / DA este disponibil imediat. Pentru controlul cu capul, apasă **Activează răspunsul cu capul** și permite accesul la cameră.
+3. Pentru controlul cu capul, alege **DA/NU din cap**, apasă **Calibrează** și permite accesul la cameră.
 4. Pentru scriere cu camera, alege **Scrie un mesaj**, apoi **PORNEȘTE**. La prima folosire, parcurge calibrarea gestului ales. Ecranul de test și recalibrarea sunt în meniul ☰.
 
 După prima deschidere, aplicația merge și fără internet.
@@ -72,7 +82,7 @@ După prima deschidere, aplicația merge și fără internet.
 **Însoțitorul** folosește butonul ☰ din colțul de sus: calibrare, ecran de test, pauză, simulare.
 Pe laptop mai sunt și tastele: Spațiu = pauză, R = recalibrare, T = ecranul de test, Esc = închide meniul.
 
-**Simularea** permite testarea fără cameră: ☰ → Pornește simularea. Ține apăsat butonul
+**Simularea** permite testarea fără cameră. Deschide funcția dorită și alege **☰ Funcții → Pentru însoțitor → Pornește simularea**. Ține apăsat butonul
 „ochi închiși” (sau tasta Spațiu) cât ar ține el ochii închiși. Butonul ⬆ (sau săgeata sus)
 înseamnă privit în sus, iar tasta P pune pauză. În modul cu gesturi personalizate, săgeata în jos simulează privirea în jos, iar săgețile stânga/dreapta simulează capul. Simularea are calibrare și mesaj de probă proprii.
 

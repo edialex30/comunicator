@@ -16,14 +16,14 @@ import { Warnings, cameraHelp } from './ui/warnings.js';
 import { Menu } from './ui/menu.js';
 import { showToast } from './ui/toast.js';
 import { h, fmtSec, isStandalone, canFullscreen } from './ui/dom.js';
-import { createStartScreen } from './screens/start.js';
+import { createStartScreen, createHomeScreen } from './screens/start.js';
 import { createCalibrationScreen } from './screens/calibration.js';
 import { createTestScreen } from './screens/test.js';
 import { createWritingScreen } from './screens/writing.js';
 import { createWritingSettings } from './screens/writing-settings.js';
 import { createMovementsScreen } from './screens/movements.js';
 import { createAnswersScreen } from './screens/answers.js';
-import { createHeadCalibration } from './screens/head-calibration.js';
+import { createHeadCalibration, createHeadSetup } from './screens/head-calibration.js';
 import { activeMovements, validHeadPair } from './movements.js';
 
 // Înainte de orice altceva: nicio cerere nu are voie să plece de pe dispozitiv.
@@ -270,8 +270,8 @@ class App {
       this.applyConfig();
       this.started = true;
       this._updateSimPad();
-      if (target === 'answers') {
-        this.show(this.headDestination());
+      if (target === 'answers' || target === 'headCalibration') {
+        this.show(target === 'headCalibration' ? target : this.headDestination());
         return;
       }
       if (!this.speech.hasRomanian) {
@@ -289,13 +289,13 @@ class App {
   }
 
   setSimulation(on) {
-    const answers = ['answers', 'headAnswers', 'headCalibration'].includes(this.mode);
+    const answers = ['answers', 'headSetup', 'headAnswers', 'headCalibration'].includes(this.mode);
     this.simulator.release();
     this.settings.simulation = !!on;
     this.saveSettings();
     this.started = false;
     this._updateSimPad();
-    this.show(answers ? 'answers' : 'start');
+    this.show(answers ? 'headSetup' : 'start');
     return this.start({ simulation: !!on, target: answers ? 'answers' : 'write' });
   }
 
@@ -336,7 +336,7 @@ class App {
   // ---------- gesturi
   _onGesture(type, d) {
     try {
-      if (['calibration', 'headCalibration', 'headAnswers'].includes(this.mode) || !this.started) return;
+      if (['calibration', 'headSetup', 'headCalibration', 'headAnswers'].includes(this.mode) || !this.started) return;
       if (this.menu.isOpen || document.hidden || ['movements', 'assisted', 'writingSettings'].includes(this.mode)) return;
       if (this.mode === 'write') {
         this.current?.onGesture?.(type, d);
@@ -431,6 +431,14 @@ class App {
   }
 
   // ---------- ecrane
+  openFeature(name) {
+    if (this.starting) return;
+    if (name !== 'headSetup') return this.startAssisted(name);
+    this.setPaused(false, 'însoțitor');
+    this.simulator.release();
+    this.show(this.started && validHeadPair(this.headPair()) ? 'headAnswers' : 'headSetup');
+  }
+
   openWritingSettings() {
     if (this.starting || this.mode === 'writingSettings') return;
     this.writingReturn = this.mode;
@@ -474,7 +482,9 @@ class App {
     document.body.dataset.screen = name;
     try {
       let scr;
-      if (name === 'answers' || name === 'headAnswers') scr = createAnswersScreen(this, name === 'headAnswers');
+      if (name === 'home') scr = createHomeScreen(this);
+      else if (name === 'headSetup') scr = createHeadSetup(this);
+      else if (name === 'answers' || name === 'headAnswers') scr = createAnswersScreen(this, name === 'headAnswers');
       else if (name === 'headCalibration') scr = createHeadCalibration(this);
       else if (name === 'calibration') scr = createCalibrationScreen(this);
       else if (name === 'movements') scr = createMovementsScreen(this);
@@ -638,5 +648,5 @@ function registerServiceWorker() {
 
 const app = new App();
 window.__comunicator = app; // pentru depanare din consolă
-app.show('answers');
+app.show('home');
 registerServiceWorker();

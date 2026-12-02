@@ -56,6 +56,63 @@ export function validHeadPair(pair) {
   }) && pair.left.base === pair.right.base && Math.sign(pair.left.span) !== Math.sign(pair.right.span);
 }
 
+// Fiecare pas cere o poziție stabilă, observată în cadre consecutive.
+export class GuidedHeadCalibration {
+  constructor() {
+    this.step = 'center';
+    this.pair = {};
+    this.interrupt();
+  }
+
+  clearHold() {
+    this.samples = [];
+    this.progress = 0;
+  }
+
+  interrupt() {
+    this.last = -Infinity;
+    this.clearHold();
+  }
+
+  update(frame) {
+    if (this.step === 'done') return;
+    const nose = frame.values?.nose;
+    if (!frame.face || !Number.isFinite(nose) || !Number.isFinite(frame.t)) {
+      this.interrupt();
+      return;
+    }
+    if (frame.t - this.last > 400 || frame.t <= this.last) this.clearHold();
+    this.last = frame.t;
+    const center = this.step === 'center';
+    if (!center) {
+      const offset = nose - this.base;
+      const sameSide = this.step === 'right' && Math.sign(offset) === Math.sign(this.pair.left.span);
+      if (Math.abs(offset) < this.minTurn || sameSide) { this.clearHold(); return; }
+    }
+    // O mișcare în curs sau o schimbare de direcție pornește o fereastră nouă.
+    if (this.samples.length && Math.abs(nose - this.samples[0].nose) > 0.024) this.clearHold();
+    this.samples.push({ t: frame.t, nose });
+    const duration = center ? 3000 : 900;
+    this.progress = Math.min(1, (frame.t - this.samples[0].t) / duration);
+    if (this.progress < 1 || this.samples.length < 6) return;
+    if (center) {
+      this.neutral = this.samples;
+      this.base = median(this.neutral.map(s => s.nose));
+      const noise = median(this.neutral.map(s => Math.abs(s.nose - this.base))) * 1.48;
+      this.minTurn = 4 * Math.max(floors.nose, noise);
+      this.step = 'left';
+    } else {
+      const sample = trainMovement(this.step, this.neutral, this.samples);
+      if (sample) {
+        this.pair[this.step] = sample;
+        if (this.step === 'left') this.step = 'right';
+        else if (validHeadPair(this.pair)) this.step = 'done';
+      }
+    }
+    this.clearHold();
+  }
+}
+
 export class MovementInput {
   constructor(settings, samples) {
     this.settings = settings;

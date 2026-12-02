@@ -63,7 +63,8 @@ export function createWritingSettings(app) {
   }
   form.append(
     h('h1', {}, 'Reglaje și expresii'),
-    section('Răspunsuri NU / DA cu capul',
+    section('DA/NU din cap',
+      check('headSpeakGuidance', 'Rostește instrucțiunile de calibrare cu vocea românească locală'),
       numeric('headLeftMs', 'Cap spre stânga · NU · durată (ms)', 100, 10000, 10),
       numeric('headRightMs', 'Cap spre dreapta · DA · durată (ms)', 100, 10000, 10),
       numeric('headTriggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),

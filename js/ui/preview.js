@@ -3,7 +3,7 @@
 const EYE_IDX = [33, 160, 159, 158, 133, 153, 145, 144, 263, 387, 386, 385, 362, 380, 374, 373];
 const IRIS_IDX = [468, 473];
 
-export function drawPreview(canvas, pipeline, frame) {
+export function drawPreview(canvas, pipeline, frame, markEyes = true) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const W = canvas.width;
@@ -34,7 +34,7 @@ export function drawPreview(canvas, pipeline, frame) {
   ctx.restore();
 
   const lm = pipeline.landmarks;
-  if (!lm || !frame || !frame.face) return;
+  if (!markEyes || !lm || !frame || !frame.face) return;
   const closed = frame.gesture && frame.gesture.phase === 'closed';
   const px = p => W - (dx + p.x * dw);
   const py = p => dy + p.y * dh;

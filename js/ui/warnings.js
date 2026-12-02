@@ -70,7 +70,7 @@ export class Warnings {
       }
       if (camRestart) list.push({ level: 'warn', title: 'CAMERA SE REPORNEȘTE', text: 'Așteptați câteva secunde.' });
       if (detErr) list.push({ level: 'bad', title: 'DETECȚIA NU A PORNIT', text: `${st.detector.error || ''} Reîncărcați aplicația din meniu.` });
-      if (noFace) list.push({ level: 'bad', title: 'NU VĂD FAȚA', text: 'Puneți telefonul în fața lui, la 30–40 cm, cu lumină pe față.' });
+      if (noFace && app.mode !== 'headCalibration') list.push({ level: 'bad', title: 'NU VĂD FAȚA', text: 'Puneți telefonul în fața lui, la 30–40 cm, cu lumină pe față.' });
       if (dark) list.push({ level: 'warn', title: 'LUMINĂ SLABĂ', text: 'Aprindeți o lumină care să-i lumineze fața (din față sau din lateral).' });
       if (backlight) list.push({ level: 'warn', title: 'LUMINĂ DIN SPATE', text: 'Fereastra sau lampa e în spatele lui. Lumina trebuie să vină din față.' });
       if (far) list.push({ level: 'warn', title: 'TELEFONUL E PREA DEPARTE', text: 'Apropiați-l la 30–40 cm de față.' });

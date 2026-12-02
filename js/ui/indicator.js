@@ -15,7 +15,8 @@ export class Indicator {
     this.bar = h('div', { class: 'ind-bar', title: 'Ochi închiși: semnul alb = selecție, semnul albastru = pauză' }, this.fill, this.mk1, this.mk2);
     this.pause = h('span', { class: 'ind-badge ind-pause', hidden: true }, 'PAUZĂ');
     this.sim = h('span', { class: 'ind-badge ind-sim', hidden: true }, 'SIMULARE');
-    this.menuBtn = h('button', { class: 'ind-menu', 'aria-label': 'Meniu însoțitor', onclick: () => app.menu.toggle() }, '☰');
+    this.menuBtn = h('button', { class: 'ind-menu', 'aria-label': 'Meniu de funcții', 'aria-expanded': 'false',
+      'aria-haspopup': 'dialog', onclick: () => app.menu.toggle() }, '☰ ', h('span', {}, 'Funcții'));
     root.append(this.faceDot, this.eye, this.bar, this.pause, this.sim, this.menuBtn);
   }
 

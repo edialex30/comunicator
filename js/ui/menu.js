@@ -2,6 +2,16 @@
 
 import { h, canFullscreen } from './dom.js';
 
+export function featureButtons(app) {
+  const features = [
+    ['headSetup', 'DA/NU din cap'],
+    ['answers', 'DA/NU cu însoțitor'],
+    ['start', 'Scrie un mesaj'],
+  ];
+  return features.map(([screen, label]) => h('button', { type: 'button', class: 'btn menu-item',
+    onclick: () => { app.menu.close(); app.openFeature(screen); } }, label));
+}
+
 export class Menu {
   constructor(app) {
     this.app = app;
@@ -20,7 +30,7 @@ export class Menu {
 
   open() {
     const a = this.app;
-    const head = ['headCalibration', 'headAnswers'].includes(a.mode);
+    const head = ['headSetup', 'headCalibration', 'headAnswers'].includes(a.mode);
     if (a.starting) return;
     const item = (label, fn, cls = '') =>
       h(
@@ -37,35 +47,40 @@ export class Menu {
     this.el.replaceChildren(
       h(
         'div',
-        { class: 'menu-panel', role: 'dialog', 'aria-label': 'Meniu însoțitor' },
-        h('div', { class: 'menu-title' }, 'Meniu însoțitor'),
-        item('Răspunsuri NU / DA · semn din degete', () => a.startAssisted('answers')),
-        item('Răspunsuri NU / DA · cu capul', () => {
-          if (a.started) return a.show(a.headDestination());
-          a.show('answers');
-          return a.start({ target: 'answers' });
-        }),
-        a.started ? item(a.simMode ? 'Tastatură în simulare' : 'Scrie cu camera', () => a.show(a.writingDestination())) : null,
-        item('Scriere cu însoțitor', () => a.startAssisted()),
-        item('Reglaje și expresii', () => a.openWritingSettings()),
-        !a.started && a.mode !== 'start' ? item('Înapoi la pornire', () => a.show('start')) : null,
-        a.started ? item('Ecran de test', () => a.show('test')) : null,
-        a.started ? item(head ? 'Calibrare NU / DA' : 'Calibrare', () => a.show(head ? 'headCalibration' : 'calibration')) : null,
-        a.started ? item(a.paused ? 'Reia (scoate din pauză)' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
-        item(a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!a.simMode)),
-        canFullscreen() ? item('Ecran complet', () => a.toggleFullscreen()) : null,
-        item('Reîncarcă aplicația', () => location.reload(), 'btn-ghost'),
+        { class: 'menu-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Meniu de funcții' },
+        h('div', { class: 'menu-title' }, 'Funcții'),
+        ...featureButtons(a),
+        h('details', { class: 'menu-settings' }, h('summary', {}, 'Pentru însoțitor'),
+          item('Reglaje și expresii', () => a.openWritingSettings()),
+          a.started ? item('Ecran de test', () => a.show('test')) : null,
+          a.started ? item(head ? 'Calibrează' : 'Calibrare', () => a.show(head ? 'headCalibration' : 'calibration')) : null,
+          a.started ? item(a.paused ? 'Reia' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
+          !['home', 'writingSettings'].includes(a.mode) ?
+            item(a.started && a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!(a.started && a.simMode))) : null,
+          canFullscreen() ? item('Ecran complet', () => a.toggleFullscreen()) : null,
+          item('Reîncarcă aplicația', () => location.reload(), 'btn-ghost')),
+        a.mode !== 'home' ? item('Ecran principal', () => a.startAssisted('home'), 'btn-ghost') : null,
         item('Închide meniul', () => {}, 'btn-ghost'),
         h('div', { class: 'menu-foot' }, `Comunicator · versiunea ${a.version} · etapa ${a.stage}`),
       ),
     );
     this.el.hidden = false;
+    a.indicator.menuBtn.setAttribute('aria-expanded', 'true');
+    a.indicator.root.inert = true;
+    a.screenEl.inert = true;
+    document.getElementById('sim-pad').inert = true;
+    this.el.querySelector('button').focus();
     a.current?.onMenu?.();
   }
 
   close() {
     if (this.el.hidden) return;
     this.el.hidden = true;
+    this.app.screenEl.inert = false;
+    this.app.indicator.root.inert = false;
+    document.getElementById('sim-pad').inert = false;
+    this.app.indicator.menuBtn.setAttribute('aria-expanded', 'false');
+    this.app.indicator.menuBtn.focus({ preventScroll: true });
     this.app.current?.onMenu?.();
   }
 }
