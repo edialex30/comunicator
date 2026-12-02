@@ -139,7 +139,7 @@ export function createTestScreen(app) {
       item('prea repezi', counts.chained),
       item('pauze', counts.pause + counts.rest),
       item('înapoi', counts.back),
-      item('CHEAMĂ', counts.triple, 'bad'),
+      item('clipire triplă', counts.triple),
       item('anulate', counts.cancel),
     );
   }
@@ -289,7 +289,7 @@ export function createTestScreen(app) {
     slider('pauseMs', 'Pauză de la', 1000, 5000, 100, ms),
     slider('restMs', 'Odihnă de la', 3000, 15000, 500, ms),
     slider('cooldownMs', 'Răcire după selecție', 0, 2000, 50, ms),
-    h('h3', {}, 'Privit în sus și CHEAMĂ'),
+    h('h3', {}, 'Privit în sus și clipire triplă'),
     toggle(
       'Privit în sus = Înapoi',
       () => cfg().upEnabled,
@@ -298,9 +298,9 @@ export function createTestScreen(app) {
     ),
     slider('upThr', 'Prag privit în sus', 0.2, 1.2, 0.01, n2),
     slider('upHoldMs', 'Ținut în sus cel puțin', 400, 3000, 100, ms),
-    toggle('3 clipiri ținute, rapide = CHEAMĂ', () => cfg().tripleEnabled, v => app.setOverride('tripleEnabled', v)),
+    toggle('Recunoaște 3 clipiri ținute, rapide', () => cfg().tripleEnabled, v => app.setOverride('tripleEnabled', v)),
     slider('tripleGapMs', 'Pauză maximă între cele 3 clipiri', 400, 3000, 100, ms),
-    toggle('CHEAMĂ merge și din pauză', () => app.settings.tripleInPause, v => {
+    toggle('Testează clipirea triplă și din pauză', () => app.settings.tripleInPause, v => {
       app.settings.tripleInPause = v;
       app.saveSettings();
     }),
@@ -340,6 +340,7 @@ export function createTestScreen(app) {
         value: String(app.settings.volume),
         oninput: e => {
           app.settings.volume = Number(e.target.value);
+          app.speech.volume = app.settings.volume;
           app.sound.setVolume(app.settings.volume);
           app.saveSettings();
         },
@@ -492,7 +493,7 @@ export function createTestScreen(app) {
   const pauseBtn = h('button', { class: 'btn', onclick: () => app.togglePauseManual() }, app.paused ? 'Reia' : 'Pauză');
   const tryText = app.simMode
     ? 'Simulare: țineți apăsat SPAȚIU (sau butonul de jos) cât ar ține ochii închiși; săgeata sus = privit în sus; P = pauză.'
-    : 'Încercați pe rând: un clipit normal (se ignoră) · ochii ținuți închiși ~1 s (se aude „tic”, apoi SELECȚIE) · 2–6 s (pauză / reluare) · 3 clipiri ținute, rapide (CHEAMĂ) · privit în sus ~1 s (Înapoi, dacă e activat).';
+    : 'Încercați pe rând un clipit normal, ochii ținuți închiși aproximativ o secundă, apoi privitul în sus. Aici puteți observa ce recunoaște camera.';
   const el = h(
     'section',
     { class: 'screen test' },
@@ -569,7 +570,7 @@ export function createTestScreen(app) {
         else if (r === 'chained') showFlash('IGNORAT', 'prea repede după selecția anterioară', 'warn');
         else if (r === 'natural' && !app.paused) showFlash('clipit natural', `${fmtSec(d.ms)}: ignorat`, 'open', 700);
         else if (r === 'cancel') showFlash('ANULAT', 'fața s-a pierdut în timpul clipitului', 'warn');
-        else if (r === 'triple') showFlash('CHEAMĂ!', '3 clipiri rapide (alarma vine în etapa 2)', 'bad', 2500);
+        else if (r === 'triple') showFlash('CLIPIRE TRIPLĂ', '3 clipiri rapide recunoscute', 'ok', 2500);
         renderCounts();
       } else if (type === 'back') {
         counts.back++;

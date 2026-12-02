@@ -1,8 +1,9 @@
 // Configurația de bază a aplicației.
+import { GROUPS, COMMON } from './spelling.js';
 
 // Crește la fiecare publicare. Aceeași valoare trebuie să fie și în sw.js (un test verifică asta).
-export const VERSION = '0.1.0';
-export const STAGE = 1;
+export const VERSION = '0.2.0';
+export const STAGE = 2;
 
 // Valori implicite pentru gesturi. Duratele sunt în milisecunde.
 export const GESTURE_DEFAULTS = Object.freeze({
@@ -21,6 +22,30 @@ export const THRESHOLD_KEYS = Object.freeze(['closeThr', 'openThr', 'upThr', 'up
 
 // Setările păstrate pe dispozitiv.
 export const DEFAULT_SETTINGS = Object.freeze({
+  writeGesture: 'gaze',
+  scanMs: 1500,
+  readOptions: false,
+  autoScan: true,
+  groups: GROUPS,
+  sectionOrder: ['predictions', 'letters', 'phrases', 'space', 'edit'],
+  predictions: 3,
+  dictionary: COMMON,
+  autoSpace: true,
+  showPhrases: true,
+  showNext: true,
+  playTick: true,
+  allowSpeak: true,
+  allowSpace: true,
+  allowDelete: true,
+  allowClear: true,
+  pauseByBlink: true,
+  fontPercent: 100,
+  focusColor: '#ffd400',
+  focusInk: '#141200',
+  bindings: { up: 'choose', down: 'next', left: 'off', right: 'off', blink: 'off' },
+  holdMs: { up: 650, down: 650, left: 650, right: 650, blink: 800 },
+  triggerPct: 60,
+  releasePct: 30,
   eyeMode: 'both',        // 'both' | 'left' | 'right'
   targetFps: 20,          // cadre analizate pe secundă (destul pentru clipit, nu încălzește telefonul)
   delegate: 'auto',       // 'auto' | 'GPU' | 'CPU'

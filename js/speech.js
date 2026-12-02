@@ -16,6 +16,7 @@ export class Speech {
     this.voice = null;
     this.lastError = null;
     this.spoken = 0;
+    this.generation = 0;
     this.ready = this._load();
   }
 
@@ -57,6 +58,10 @@ export class Speech {
     return !!this.voice;
   }
 
+  get localVoice() {
+    return this.voice?.localService ? this.voice : this.romanianVoices.find(v => v.localService);
+  }
+
   // Trebuie apelată dintr-o apăsare: pe iPhone prima rostire are nevoie de un gest al cuiva.
   unlock() {
     if (!this.supported) return;
@@ -72,8 +77,10 @@ export class Speech {
   }
 
   // Rostește textul. Se termină întotdeauna, chiar dacă vocea se blochează (problemă cunoscută).
-  async say(text, { interrupt = true } = {}) {
-    if (!this.supported || !this.voice || !text) return false;
+  async say(text, { interrupt = true, localOnly = false } = {}) {
+    const voice = localOnly ? this.localVoice : this.voice;
+    if (!this.supported || !voice || !text) return false;
+    const generation = interrupt ? ++this.generation : this.generation;
     try {
       if (interrupt && (speechSynthesis.speaking || speechSynthesis.pending)) {
         speechSynthesis.cancel();
@@ -82,6 +89,7 @@ export class Speech {
     } catch {
       // ignorăm
     }
+    if (generation !== this.generation) return false;
     return new Promise(resolve => {
       let done = false;
       let timer = null;
@@ -92,6 +100,7 @@ export class Speech {
         resolve(ok);
       };
       timer = setTimeout(() => {
+        if (generation !== this.generation) return finish(false);
         try {
           speechSynthesis.cancel();
         } catch {
@@ -102,8 +111,8 @@ export class Speech {
       }, 3000 + (text.length * 120) / Math.max(0.5, this.rate));
       try {
         const u = new SpeechSynthesisUtterance(text);
-        u.voice = this.voice;
-        u.lang = this.voice.lang || 'ro-RO';
+        u.voice = voice;
+        u.lang = voice.lang || 'ro-RO';
         u.rate = this.rate;
         u.volume = this.volume;
         u.onend = () => {
@@ -124,6 +133,7 @@ export class Speech {
   }
 
   cancel() {
+    this.generation++;
     try {
       if (this.supported) speechSynthesis.cancel();
     } catch {

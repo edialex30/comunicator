@@ -284,6 +284,11 @@ body.sim-on #warnings { bottom: calc(var(--sab) + 140px); }
   touch-action: none;
 }
 .sim-btn.on { background: var(--warn); color: #000; }
+.sim-extra { display: none; }
+.sim-custom #sim-pad { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.sim-custom #sim-pad .sim-btn { display: block; min-height: 48px; font-size: 15px; }
+.sim-custom #sim-pad .sim-close { grid-column: span 2; }
+body.sim-on.sim-custom #screen { padding-bottom: calc(var(--sab) + 124px); }
 
 /* ---------- calibrare */
 .calibration { display: flex; flex-direction: column; gap: 14px; }
@@ -395,3 +400,67 @@ body.sim-on #warnings { bottom: calc(var(--sab) + 140px); }
 }
 .plain { margin: 6px 0; padding: 0; list-style: none; }
 .plain li { margin: 4px 0; }
+
+/* Tastatura prezintă fiecare alegere în același loc. */
+.writer, .write-settings { max-width: 700px; margin: 0 auto; }
+.writer h1 { font-size: 19px; color: var(--muted); }
+.write-message {
+  height: clamp(70px, 15vh, 156px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: calc(clamp(30px, 7vw, 52px) * var(--write-scale));
+  line-height: 1.16;
+}
+.write-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  min-height: 135px;
+  height: clamp(135px, 29vh, 290px);
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--accent);
+  color: #141200;
+  font: inherit;
+  cursor: pointer;
+}
+.write-card:focus-visible { outline: 4px solid white; outline-offset: 3px; }
+.write-card:disabled { background: var(--panel2); color: var(--muted); }
+.write-page { font-size: 17px; font-weight: 650; }
+.write-focus {
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: calc(clamp(28px, 7.5vw, 56px) * var(--write-scale));
+  line-height: 1.1;
+}
+.write-card[data-kind="letter"] .write-focus { font-size: calc(clamp(64px, 17vw, 130px) * var(--write-scale)); }
+.write-card:disabled { opacity: .6; }
+.write-next { margin: 10px 0; text-align: center; overflow-wrap: anywhere; color: var(--muted); }
+.write-hint { margin: 16px 0; }
+.writer .row, .write-settings .row { justify-content: center; }
+.write-settings .setting-field { display: grid; gap: 6px; margin: 16px 0; font-weight: 650; }
+.write-settings > .check { display: flex; }
+.write-settings select, .write-settings textarea, .write-settings input[type="number"] {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--fg);
+  font: inherit;
+}
+.write-settings textarea { resize: vertical; }
+.write-settings details { margin: 12px 0; }
+.write-settings fieldset { margin: 12px 0; border: 1px solid var(--line); border-radius: 12px; }
+.write-settings legend { color: var(--accent); }
+.write-settings input[type="color"] { width: 80px; height: 44px; }
+.section-order > div { display: grid; grid-template-columns: 1fr 46px 46px; gap: 6px; align-items: center; margin: 5px 0; }
+.section-order button { min-height: 44px; }
+@media (max-height: 700px) {
+  body[data-screen="write"] .sim-btn { min-height: 54px; }
+  body.sim-on[data-screen="write"] #screen { padding-bottom: calc(var(--sab) + 82px); }
+}

@@ -153,3 +153,12 @@ test('statisticile robuste ignoră câteva valori extreme', () => {
   assert.ok(s.sd < 0.05);
   assert.ok(dprime({ median: 0, sd: 1 }, { median: 6, sd: 1 }) === 6);
 });
+
+test('se poate calibra doar privirea în sus, fără nicio închidere voluntară a ochilor', () => {
+  const s = { ...session(), closeReps: [], gazeOnly: true };
+  const cal = computeCalibration(s);
+  assert.equal(cal.ok, true, cal.reason);
+  assert.equal(cal.up.enabled, true);
+  assert.equal(cal.gazeOnly, true);
+  assert.equal(computeCalibration({ ...s, upReps: [] }).ok, false);
+});

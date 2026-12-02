@@ -19,6 +19,10 @@ import { h, fmtSec, isStandalone, canFullscreen } from './ui/dom.js';
 import { createStartScreen } from './screens/start.js';
 import { createCalibrationScreen } from './screens/calibration.js';
 import { createTestScreen } from './screens/test.js';
+import { createWritingScreen } from './screens/writing.js';
+import { createWritingSettings } from './screens/writing-settings.js';
+import { createMovementsScreen } from './screens/movements.js';
+import { activeMovements } from './movements.js';
 
 // Înainte de orice altceva: nicio cerere nu are voie să plece de pe dispozitiv.
 installNetGuard();
@@ -74,13 +78,17 @@ class App {
   constructor() {
     this.version = VERSION;
     this.stage = STAGE;
-    this.settings = { ...clone(DEFAULT_SETTINGS), ...store.load('settings', {}) };
+    const savedSettings = store.load('settings', {}) || {};
+    this.settings = { ...clone(DEFAULT_SETTINGS), ...savedSettings };
     if (!this.settings.overrides || typeof this.settings.overrides !== 'object') this.settings.overrides = {};
     this.cals = { real: validCal(store.load('calibration', null)), sim: validCal(store.load('calibrationSim', null)) };
+    this.motionCals = { real: store.load('motions', {}) || {}, sim: store.load('motionsSim', {}) || {} };
+    if (!savedSettings.writeGesture && this.cals.real && !this.cals.real.up.enabled) this.settings.writeGesture = 'blink';
     this.calHistory = (store.load('calHistory', []) || []).filter(validCal);
     this.sound = new Sound();
     this.sound.setVolume(this.settings.volume);
     this.speech = new Speech({ rate: this.settings.speechRate, voiceURI: this.settings.voiceURI });
+    this.speech.volume = this.settings.volume;
     this.wake = new WakeLock();
     this.simulator = new Simulator();
     this.paused = false;
@@ -109,7 +117,36 @@ class App {
   }
 
   gestureConfig() {
-    return effectiveGesture(this.settings, this.activeCalibration());
+    const cfg = effectiveGesture(this.settings, this.activeCalibration());
+    if (this.mode === 'write') {
+      cfg.tripleEnabled = false;
+      cfg.cooldownMs = this.settings.overrides.cooldownMs ?? 0;
+    }
+    return cfg;
+  }
+
+  writingCalibrated() {
+    if (this.settings.writeGesture === 'custom') {
+      const ids = activeMovements(this.settings);
+      return ids.length > 0 && ids.every(id => this.motionSamples()[id]);
+    }
+    const cal = this.activeCalibration();
+    return this.settings.writeGesture === 'gaze'
+      ? cal.up.enabled && this.gestureConfig().upEnabled
+      : !cal.gazeOnly && (this.simMode || !!this.cals.real);
+  }
+
+  motionSamples() {
+    return this.motionCals[this.simMode ? 'sim' : 'real'];
+  }
+
+  saveMotionSamples() {
+    return store.save(this.simMode ? 'motionsSim' : 'motions', this.motionSamples());
+  }
+
+  writingDestination() {
+    if (this.writingCalibrated()) return 'write';
+    return this.settings.writeGesture === 'custom' ? 'movements' : 'calibration';
   }
 
   applyConfig() {
@@ -122,7 +159,7 @@ class App {
   }
 
   saveSettings() {
-    store.save('settings', this.settings);
+    return store.save('settings', this.settings);
   }
 
   setOverride(key, value) {
@@ -153,6 +190,7 @@ class App {
     if (c.eyeMode) this.settings.eyeMode = c.eyeMode;
     // Pragurile reglate manual țin de calibrarea veche.
     for (const k of THRESHOLD_KEYS) delete this.settings.overrides[k];
+    if (c.gazeOnly) delete this.settings.overrides.upEnabled;
     this.saveSettings();
     this.applyConfig();
     this.current?.onCalibrationChanged?.();
@@ -219,7 +257,7 @@ class App {
       if (!this.speech.hasRomanian) {
         await this.speech.ready;
       }
-      this.show(!simulation && !this.cals.real ? 'calibration' : 'test');
+      this.show(this.writingDestination());
       if (!this.speech.hasRomanian) showToast('Nu există voce românească pe acest dispozitiv. Vedeți Diagnostic pe ecranul de test.', 6000, 'bad');
     } catch (e) {
       logError('start', e);
@@ -277,6 +315,15 @@ class App {
   _onGesture(type, d) {
     try {
       if (this.mode === 'calibration' || !this.started) return; // calibrarea își citește singură datele
+      if (this.menu.isOpen || document.hidden || ['movements', 'assisted', 'writingSettings'].includes(this.mode)) return;
+      if (this.mode === 'write') {
+        this.current?.onGesture?.(type, d);
+        if (this.settings.writeGesture === 'blink' && this.settings.pauseByBlink && this.writingCalibrated()) {
+          if (type === 'pauseToggle') this.setPaused(!this.paused, 'clipit lung');
+          if (type === 'rest') this.setPaused(true, 'odihnă');
+        }
+        return;
+      }
       const paused = this.paused;
       switch (type) {
         case 'intentReached':
@@ -298,7 +345,7 @@ class App {
         case 'triple':
           if (paused && !this.settings.tripleInPause) return;
           this.sound.play('triple');
-          showToast('3 clipiri rapide: CHEAMĂ (alarma vine în etapa 2)', 3000, 'bad');
+          showToast('Test · 3 clipiri recunoscute', 3000);
           break;
         case 'select':
           if (paused) return;
@@ -321,7 +368,7 @@ class App {
         natural: `clipit natural · ${s}`,
         select: `SELECȚIE · ochi închiși ${s}${ign}`,
         chained: `ținut prea repede după o selecție · ${s} (ignorat)`,
-        triple: '3 clipiri rapide → CHEAMĂ',
+        triple: '3 clipiri rapide recunoscute',
         pause: `ochi închiși ${s} → ${this.paused ? 'REIA' : 'PAUZĂ'}`,
         rest: `ochi închiși ${s} → odihnă (pauză)`,
         cancel: 'clipit anulat: fața s-a pierdut',
@@ -362,7 +409,28 @@ class App {
   }
 
   // ---------- ecrane
+  openWritingSettings() {
+    if (this.starting || this.mode === 'writingSettings') return;
+    this.writingReturn = this.mode;
+    this.show('writingSettings');
+  }
+
+  startAssisted() {
+    if (this.starting) return;
+    this.sound.unlock();
+    this.speech.unlock();
+    this.wake.enable();
+    this.pipeline?.destroy();
+    this.pipeline = null;
+    this.simulator.release();
+    this.started = false;
+    this.indicator.setSim(false);
+    this.indicator.setCameraOff();
+    this.show('assisted');
+  }
+
   show(name) {
+    if (name === 'calibration' && this.settings.writeGesture === 'custom') name = 'movements';
     try {
       this.current?.unmount?.();
     } catch (e) {
@@ -371,11 +439,18 @@ class App {
     this.current = null;
     this.screenEl.replaceChildren();
     this.mode = name;
+    if (this.pipeline) {
+      this.pipeline.gestures.reset();
+      this.pipeline.setGestureConfig(this.gestureConfig());
+    }
     document.body.dataset.screen = name;
     try {
       let scr;
       if (name === 'calibration') scr = createCalibrationScreen(this);
+      else if (name === 'movements') scr = createMovementsScreen(this);
       else if (name === 'test') scr = createTestScreen(this);
+      else if (name === 'assisted' || name === 'write') scr = createWritingScreen(this, name === 'assisted');
+      else if (name === 'writingSettings') scr = createWritingSettings(this);
       else scr = createStartScreen(this);
       this.screenEl.append(scr.el);
       scr.mount?.();
@@ -388,6 +463,7 @@ class App {
       this.screenEl.replaceChildren(h('p', { class: 'fatal' }, 'Eroare la afișare. Reîncărcați aplicația.'));
     }
     this.menu.close();
+    this._updateSimPad();
     window.scrollTo(0, 0);
   }
 
@@ -427,6 +503,7 @@ class App {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((this.menu.isOpen || ['assisted', 'writingSettings'].includes(this.mode)) && e.key !== 'Escape') return;
       const space = e.code === 'Space' || e.key === ' ';
       if (this.started && this.simMode) {
         if (space) {
@@ -437,6 +514,12 @@ class App {
         if (e.key === 'ArrowUp') {
           e.preventDefault();
           if (!e.repeat) this.simulator.setUp(true);
+          return;
+        }
+        const motion = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+        if (motion && this.settings.writeGesture === 'custom') {
+          e.preventDefault();
+          this.simulator[motion] = true;
           return;
         }
         if (e.key === 'p' || e.key === 'P') {
@@ -464,6 +547,9 @@ class App {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         this.simulator.setUp(false);
+      } else {
+        const motion = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+        if (motion) this.simulator[motion] = false;
       }
     });
     window.addEventListener('blur', () => this.simulator.release());
@@ -498,12 +584,16 @@ class App {
       mk('ȚINE APĂSAT = ochi închiși', 'sim-close', () => this.simulator.setClosed(true), () => this.simulator.setClosed(false)),
       mk('⬆ privit în sus', 'sim-up', () => this.simulator.setUp(true), () => this.simulator.setUp(false)),
     );
+    for (const [id, label] of [['down', '↓ Ochi'], ['left', '← Cap'], ['right', 'Cap →']]) {
+      pad.append(mk(label, 'sim-extra', () => { this.simulator[id] = true; }, () => { this.simulator[id] = false; }));
+    }
   }
 
   _updateSimPad() {
-    const on = this.started && this.simMode;
+    const on = this.started && this.simMode && ['test', 'write', 'calibration', 'movements'].includes(this.mode);
     document.getElementById('sim-pad').hidden = !on;
     document.body.classList.toggle('sim-on', on);
+    document.body.classList.toggle('sim-custom', on && this.settings.writeGesture === 'custom');
   }
 }
 

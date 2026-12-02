@@ -1,0 +1,158 @@
+import { DEFAULT_SETTINGS } from '../config.js';
+import { MOVEMENTS, ACTIONS } from '../movements.js';
+import { SECTIONS, DEFAULT_PHRASES, phraseList } from '../spelling.js';
+import { load, save } from '../store.js';
+import { h } from '../ui/dom.js';
+import { showToast } from '../ui/toast.js';
+
+export function vocabulary(settings) {
+  const saved = settings.phrases ?? load('phrases', DEFAULT_PHRASES);
+  return Array.isArray(saved) ? phraseList(saved.filter(p => typeof p === 'string')) : [...DEFAULT_PHRASES];
+}
+
+export function createWritingSettings(app) {
+  const form = h('form', { class: 'screen write-settings' });
+  const status = h('p', { role: 'status' });
+  const phrases = h('textarea', { rows: 6, value: vocabulary(app.settings).join('\n') });
+  const controls = new Map();
+  const section = (title, ...children) => h('details', { class: 'ts-box' }, h('summary', {}, title), ...children);
+  const label = (name, control) => h('label', { class: 'setting-field' }, name, control);
+  function field(key, title, type, choices) {
+    let node;
+    if (type === 'select') {
+      node = h('select', {}, ...Object.entries(choices).map(([v, display]) => h('option', { value: v }, display)));
+    } else {
+      node = h('input', { type, required: type === 'number', ...choices });
+    }
+    controls.set(key, node);
+    return type === 'checkbox' ? h('label', { class: 'check' }, node, title) : label(title, node);
+  }
+  const numeric = (key, title, min, max, step = 1) => field(key, title, 'number', { min, max, step });
+  const check = (key, title) => field(key, title, 'checkbox');
+  const groups = h('textarea', { rows: 5, required: true });
+  const dictionary = h('textarea', { rows: 4 });
+  const orderBox = h('div', { class: 'section-order' });
+  let order;
+  function drawOrder() {
+    const move = (from, to) => {
+      [order[from], order[to]] = [order[to], order[from]];
+      drawOrder();
+    };
+    orderBox.replaceChildren(...order.map((key, i) => h('div', {},
+      h('span', {}, SECTIONS[key]),
+      h('button', { type: 'button', class: 'btn-mini', disabled: i === 0, 'aria-label': 'Mai sus · ' + SECTIONS[key], onclick: () => move(i, i - 1) }, '↑'),
+      h('button', { type: 'button', class: 'btn-mini', disabled: i === order.length - 1, 'aria-label': 'Mai jos · ' + SECTIONS[key], onclick: () => move(i, i + 1) }, '↓'))));
+  }
+  const mappings = section('Comenzi pentru fiecare mișcare',
+    h('p', { class: 'muted' }, 'Alege „Gesturi personalizate” pentru a folosi aceste comenzi. Calibrează fiecare mișcare cu telefonul în poziția obișnuită.'),
+    ...Object.entries(MOVEMENTS).map(([id, name]) => h('fieldset', {},
+      h('legend', {}, name), field('bindings.' + id, 'Comandă', 'select', ACTIONS),
+      numeric('holdMs.' + id, 'Durata gestului (ms)', 100, 10000, 10))),
+    numeric('triggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
+    numeric('releasePct', 'Prag de revenire la repaus (%)', 1, 100));
+  const voiceOptions = { '': 'Automat (voce locală)' };
+  const voice = field('voiceURI', 'Voce pentru mesaj', 'select', voiceOptions);
+  const voiceSelect = controls.get('voiceURI');
+  function fillVoices() {
+    const selected = voiceSelect.value || app.settings.voiceURI;
+    const voices = app.speech.romanianVoices.filter(v => v.localService);
+    voiceSelect.replaceChildren(h('option', { value: '' }, 'Automat (voce locală)'),
+      ...voices.map(v => h('option', { value: v.voiceURI }, v.name)));
+    if (selected && !voices.some(v => v.voiceURI === selected)) voiceSelect.append(h('option', { value: selected }, 'Vocea salvată (indisponibilă)'));
+    voiceSelect.value = selected;
+  }
+  form.append(
+    h('h1', {}, 'Reglaje și expresii'),
+    field('writeGesture', 'Controlul tastaturii', 'select', { gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
+    numeric('scanMs', 'Timp pentru fiecare opțiune (ms)', 200, 30000, 10),
+    check('autoScan', 'Treci automat la următoarea opțiune'),
+    mappings,
+    section('Litere și ordinea opțiunilor',
+      label('Grupuri de litere sau simboluri · câte un grup pe rând', groups),
+      h('p', { class: 'muted' }, 'Scrie caracterele în ordinea dorită. Poți include cifre și punctuație.'),
+      h('h3', {}, 'Ordinea pe tastatură'), orderBox,
+      numeric('predictions', 'Număr maxim de sugestii (0 le oprește)', 0, 10),
+      label('Dicționar de sugestii · cuvinte separate prin spații', dictionary),
+      check('autoSpace', 'Adaugă spațiu după un cuvânt sau o expresie aleasă'),
+      check('allowSpace', 'Spațiu'), check('allowDelete', 'Șterge o literă'), check('allowClear', 'Mesaj nou'), check('allowSpeak', 'Rostește mesajul'),
+      check('pauseByBlink', 'Clipit lung pentru pauză în modul de clipit')),
+    section('Cuvinte și expresii personale', check('showPhrases', 'Afișează lista de expresii pe tastatură'),
+      label('Câte un cuvânt sau o expresie pe rând, în ordinea dorită', phrases)),
+    section('Afișare, sunet și voce',
+      numeric('fontPercent', 'Mărimea literelor și a mesajului (%)', 60, 200),
+      field('focusColor', 'Culoarea opțiunii', 'color'), field('focusInk', 'Culoarea textului opțiunii', 'color'),
+      check('showNext', 'Arată opțiunea care urmează'), check('playTick', 'Semnal sonor la alegere'),
+      check('readOptions', 'Citește opțiunile cu voce românească'), voice,
+      numeric('speechRate', 'Viteza vocii (1 = normal)', 0.3, 3, 0.05),
+      numeric('volume', 'Volum sunete și voce (0–1)', 0, 1, 0.01)),
+    h('p', { class: 'small muted' }, 'Cu camera pornită, meniul însoțitorului oferă calibrarea și ecranul de test cu reglajele pentru cameră și detecție.'),
+    status);
+  function fill(settings) {
+    for (const [path, node] of controls) {
+      const value = path.split('.').reduce((obj, key) => obj[key], settings);
+      if (node.type === 'checkbox') node.checked = value;
+      else node.value = String(value);
+    }
+    groups.value = settings.groups.join('\n');
+    dictionary.value = settings.dictionary.join(' ');
+    order = [...settings.sectionOrder];
+    drawOrder();
+  }
+  function finish() {
+    let name = app.writingReturn || 'start';
+    if (app.started && name === 'write') name = app.writingDestination();
+    if (app.started && ['calibration', 'movements'].includes(name)) name = app.settings.writeGesture === 'custom' ? 'movements' : 'calibration';
+    app.show(name);
+  }
+  form.addEventListener('invalid', e => { const section = e.target.closest('details'); if (section) section.open = true; }, true);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const settings = { ...app.settings, bindings: { ...app.settings.bindings }, holdMs: { ...app.settings.holdMs } };
+    for (const [path, node] of controls) {
+      const [key, id] = path.split('.');
+      let value = node.value;
+      if (node.type === 'number') value = node.valueAsNumber;
+      if (node.type === 'checkbox') value = node.checked;
+      if (id) settings[key][id] = value;
+      else settings[key] = value;
+    }
+    settings.sectionOrder = [...order];
+    settings.dictionary = phraseList(dictionary.value.split(/\s+/u));
+    settings.groups = groups.value.normalize('NFC').toLocaleUpperCase('ro').split(/\r?\n/).map(s => s.replace(/\s/gu, '')).filter(Boolean);
+    function invalid(node, message) {
+      status.textContent = message;
+      const details = node.closest('details');
+      if (details) details.open = true;
+      node.focus();
+    }
+    if (!settings.groups.length) return invalid(groups, 'Adaugă cel puțin un grup de litere sau simboluri.');
+    if (settings.releasePct >= settings.triggerPct) return invalid(controls.get('releasePct'), 'Pragul de revenire trebuie să fie sub cel de activare.');
+    if (settings.writeGesture === 'custom' && !Object.values(settings.bindings).includes('choose')) {
+      return invalid(controls.get('bindings.up'), 'Pentru tastatura cu gesturi, atribuie comanda „Alege” cel puțin unei mișcări.');
+    }
+    settings.phrases = phraseList(phrases.value.split(/\r?\n/));
+    if (!save('settings', settings)) {
+      status.textContent = 'Telefonul nu a putut salva modificările. Formularul este încă deschis.';
+      return;
+    }
+    app.settings = settings;
+    app.sound.setVolume(settings.volume);
+    app.speech.volume = settings.volume;
+    app.speech.rate = settings.speechRate;
+    app.speech.setVoice(settings.voiceURI);
+    app.applyConfig();
+    finish();
+    showToast('Reglajele și expresiile au fost salvate.');
+  });
+  form.append(h('div', { class: 'row' },
+    h('button', { class: 'btn btn-primary', type: 'submit' }, 'Salvează'),
+    h('button', { class: 'btn btn-ghost', type: 'button', onclick: finish }, 'Renunță'),
+    h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => {
+      fill(DEFAULT_SETTINGS);
+      status.textContent = 'Valorile inițiale sunt în formular. Apasă Salvează pentru a le aplica. Expresiile tale sunt păstrate.';
+    } }, 'Valori inițiale de scriere')));
+  fillVoices();
+  fill(app.settings);
+  app.speech.ready.then(() => { if (form.isConnected) fillVoices(); });
+  return { el: form, onEscape: finish };
+}

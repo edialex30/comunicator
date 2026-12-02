@@ -1,10 +1,22 @@
 # Comunicator
 
-Aplicație de comunicare prin clipit pentru o persoană cu sindrom locked-in. Totul e în română.
+Tastatură de comunicare în română pentru o persoană care folosește mișcări ale ochilor sau capului.
 Merge în browser, fără cont și fără server. Camera e analizată pe dispozitiv, iar datele
 (calibrare, setări, istoric) rămân doar pe dispozitiv.
 
-**Stadiu:** etapa 1 din 5 — detecția clipitului, indicatorul, calibrarea și ecranul de test.
+## Scriere pe telefon
+
+Pentru o primă probă, deschide **Scriere cu însoțitor**. Telefonul afișează pe rând grupurile de litere în același loc. La semnul convenit, însoțitorul atinge grupul dorit și apoi litera. Acest mod poate fi folosit și fără cameră. După primele litere apar sugestii din expresiile personale și din dicționar. Din **Mesaj** se poate corecta textul sau se poate rosti cu vocea românească instalată. Mesajul în curs se păstrează pe telefon.
+
+Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi apasă **PORNEȘTE**. Modul inițial folosește privirea în sus. Se calibrează poziția de repaus și privirea în sus. După calibrare, deschide tastatura. În timp ce persoana face gestul de alegere, opțiunea rămâne pe loc. Pentru următoarea selecție, privirea revine la repaus.
+
+### Reglajele însoțitorului
+
+- **Gesturi personalizate** permite atribuirea unei comenzi fiecărei mișcări. De exemplu, încercați privirea în sus pentru „Alege”, privirea în jos pentru „Următoarea opțiune” și opriți trecerea automată între opțiuni. Fiecare gest are propria durată.
+- La **Calibrare**, însoțitorul măsoară repausul și mișcarea când le vede. Poate încerca un gest în zona **Probă** și verifica ce comandă a recunoscut telefonul înainte de a scrie. Poziția telefonului trebuie să rămână cât mai constantă între calibrare și folosire.
+- **Litere și ordinea opțiunilor** permite schimbarea grupurilor, adăugarea de simboluri, mutarea expresiilor înaintea literelor, editarea dicționarului și alegerea comenzilor afișate.
+- La **Cuvinte și expresii personale** introduceți câte o expresie pe rând, în ordinea dorită. La **Afișare, sunet și voce** puteți regla mărimea literelor, culorile și citirea opțiunilor. Pentru citire și rostirea mesajelor, aplicația folosește o voce românească locală.
+- Apăsați **Salvează** pentru a aplica modificările. **Valori inițiale de scriere** încarcă valorile implicite în formular. Expresiile personale și mesajul în curs se păstrează.
 
 ## Pornire pe iPhone
 
@@ -15,7 +27,7 @@ Merge în browser, fără cont și fără server. Camera e analizată pe dispozi
    din aplicația deschisă de pe iconiță.
 3. Apasă **PORNEȘTE** și permite accesul la cameră. Butonul e necesar pentru că iPhone-ul nu lasă
    o pagină să pornească sunetul, vocea și camera fără o atingere.
-4. Prima dată pornește singură calibrarea (~30 de secunde, sau ~45 cu privitul în sus). După ea urmează ecranul de test.
+4. La prima folosire cu camera, parcurgeți calibrarea gestului ales. Ecranul de test și recalibrarea rămân accesibile din meniul ☰.
 
 După prima deschidere, aplicația merge și fără internet.
 
@@ -41,7 +53,7 @@ După prima deschidere, aplicația merge și fără internet.
   trage perdeaua. Noaptea ajută o lampă slabă îndreptată spre perete sau spre față.
 - Pe ecranul de test trebuie să apară „Fața se vede”, iar ochii să fie marcați cu puncte galbene.
 
-## Cum se folosește (etapa 1)
+## Gesturi pe ecranul de test
 
 | Ochi închiși | Efect |
 |---|---|
@@ -49,15 +61,15 @@ După prima deschidere, aplicația merge și fără internet.
 | 0,6 – 2 s | selecție (se aude un „tic” în momentul în care a fost prinsă) |
 | 2 – 6 s | pauză / reluare |
 | peste 6 s | odihnă: pune pauză, dar nu scoate din pauză |
-| 3 clipiri ținute, rapide | CHEAMĂ (alarma vine în etapa 2) |
-| privit în sus ~1 s | Înapoi (doar dacă la calibrare s-a văzut clar) |
+| 3 clipiri ținute, rapide | semnal de test pe dispozitiv |
+| privit în sus ~1 s | indicatorul „Înapoi” pe ecranul de test; în tastatură, comanda depinde de modul ales |
 
 **Însoțitorul** folosește butonul ☰ din colțul de sus: calibrare, ecran de test, pauză, simulare.
 Pe laptop mai sunt și tastele: Spațiu = pauză, R = recalibrare, T = ecranul de test, Esc = închide meniul.
 
 **Simularea** permite testarea fără cameră: ☰ → Pornește simularea. Ține apăsat butonul
 „ochi închiși” (sau tasta Spațiu) cât ar ține el ochii închiși. Butonul ⬆ (sau săgeata sus)
-înseamnă privit în sus, iar tasta P pune pauză.
+înseamnă privit în sus, iar tasta P pune pauză. În modul cu gesturi personalizate, săgeata în jos simulează privirea în jos, iar săgețile stânga/dreapta simulează capul. Simularea are calibrare și mesaj de probă proprii.
 
 ## Pe laptop (mai târziu)
 

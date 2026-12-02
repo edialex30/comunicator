@@ -6,6 +6,9 @@ export class Simulator {
   constructor() {
     this.closed = false;
     this.up = false;
+    this.down = false;
+    this.left = false;
+    this.right = false;
     this.changedAt = 0;
     this.from = 0; // nivelul de închidere de la care pornește tranziția
   }
@@ -31,6 +34,7 @@ export class Simulator {
   release() {
     this.setClosed(false);
     this.setUp(false);
+    this.down = this.left = this.right = false;
   }
 
   features(t) {
@@ -40,7 +44,8 @@ export class Simulator {
     const ear = 0.3 - c * 0.2 + n(0.005);
     const u = this.up && c < 0.2 ? 1 : 0;
     const bsUp = 0.06 + u * 0.5 + n(0.015);
-    const iris = u * 0.06 + n(0.003);
+    const down = this.down && c < 0.2 ? 1 : 0;
+    const iris = (u - down) * 0.06 + n(0.003);
     return {
       bsL: bs,
       bsR: bs + n(0.01),
@@ -48,6 +53,9 @@ export class Simulator {
       earR: ear + n(0.004),
       upL: bsUp,
       upR: bsUp + n(0.01),
+      downL: 0.06 + down * 0.5 + n(0.015),
+      downR: 0.06 + down * 0.5 + n(0.015),
+      nose: (Number(this.right) - Number(this.left)) * 0.2 + n(0.002),
       irisL: iris,
       irisR: iris + n(0.002),
       box: { x: 0.3, y: 0.25, w: 0.4, h: 0.5 },

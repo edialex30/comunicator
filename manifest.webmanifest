@@ -1,7 +1,7 @@
 {
   "name": "Comunicator",
   "short_name": "Comunicator",
-  "description": "Comunicare prin clipit. Merge offline; nimic nu pleacă de pe dispozitiv.",
+  "description": "Scriere cu privirea, litere și expresii personale în română.",
   "lang": "ro",
   "dir": "ltr",
   "start_url": "./",

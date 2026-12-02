@@ -81,6 +81,7 @@ export function longestRunMs(vals, pred) {
   let prevT = null;
   let dt = null;
   for (const x of vals) {
+    if (prevT !== null && x.t - prevT > 400) start = null;
     if (prevT !== null && x.t > prevT) dt = dt === null ? x.t - prevT : Math.min(dt, x.t - prevT);
     if (pred(x)) {
       if (start === null) start = x.t;
@@ -180,8 +181,8 @@ function computeUp(upReps, clean, sel, cFeats, openThr, closeThr) {
     total += vals.length;
     closedLooking += vals.filter(x => isNum(x.n) && x.n >= closeThr && x.z >= 3).length;
     // Contează doar cadrele cu ochii deschiși: privitul în sus nu are voie să pară clipit.
-    const openish = vals.filter(x => isNum(x.n) && x.n < openThr);
-    const s2 = strongFrames(openish);
+    // Păstrăm axa timpului: un clipit întrerupe o privire, chiar dacă ulterior ochii se redeschid.
+    const s2 = strongFrames(vals.map(x => isNum(x.n) && x.n < openThr ? x : { ...x, z: -Infinity }));
     if (s2.hit) {
       hits++;
       upFrames.push(...s2.frames);
@@ -233,6 +234,24 @@ function computeForMode(input, mode, opts) {
     ear: robust(clean.map(o => o.v.ear), FLOORS.ear),
   };
   if (!s1.bs && !s1.ear) return fail(mode, 'Nu am primit date despre ochi.');
+
+  if (input.gazeOnly) {
+    // Folosim poziția de repaus pentru a filtra pleoapele închise. Nu cerem clipiri la comandă.
+    const closure = JSON.parse(JSON.stringify(DEFAULT_CALIBRATION.closure));
+    if (s1.bs) {
+      closure.feats.bs = { open: s1.bs.median, closed: s1.bs.median + 0.56, w: 1 };
+    } else {
+      closure.feats.bs.w = 0;
+      closure.feats.ear = { open: s1.ear.median, closed: s1.ear.median - 0.18, w: 1 };
+    }
+    const up = computeUp(input.upReps, clean, sel, closure.feats, closure.openThr, closure.closeThr);
+    if (!up.enabled) return fail(mode, 'Nu am putut deosebi privirea în sus de privirea spre ecran. Repoziționați telefonul sau încercați scrierea cu însoțitor.');
+    return {
+      ok: true, version: 1, gazeOnly: true, createdAt: Date.now(), eyeMode: mode,
+      quality: up.dprime >= 5 ? 'excelentă' : 'bună', closure, up,
+      intentMs: DEFAULT_CALIBRATION.intentMs, warnings: [],
+    };
+  }
 
   // 2) Ochii închiși la cerere: din fiecare repetare păstrăm cadrele clar închise.
   const closed = [];
@@ -342,18 +361,19 @@ export function computeCalibration(input, opts = {}) {
     }
   }
   const chosen = res[want];
+  const score = r => input.gazeOnly ? r.up.dprime : r.closure.dprime;
   const good = MODES.map(m => res[m])
     .filter(r => r.ok)
-    .sort((a, b) => b.closure.dprime - a.closure.dprime);
+    .sort((a, b) => score(b) - score(a));
   let suggest = null;
   if (good.length) {
     const best = good[0];
     if (!chosen.ok) suggest = best.eyeMode;
-    else if (best.eyeMode !== want && chosen.closure.dprime < 3 && best.closure.dprime > 1.5 * chosen.closure.dprime) {
+    else if (best.eyeMode !== want && score(chosen) < 3 && score(best) > 1.5 * score(chosen)) {
       suggest = best.eyeMode;
     }
   }
-  chosen.perEye = Object.fromEntries(MODES.map(m => [m, res[m].ok ? res[m].closure.dprime : null]));
+  chosen.perEye = Object.fromEntries(MODES.map(m => [m, res[m].ok ? score(res[m]) : null]));
   chosen.suggestEyeMode = suggest;
   chosen.alternative = suggest ? res[suggest] : null;
   return chosen;

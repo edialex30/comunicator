@@ -1,0 +1,106 @@
+// Ordinea grupurilor rămâne fixă. Sugestiile economisesc selecții fără să schimbe literele.
+export const GROUPS = ['AEIOU', 'NRSTL', 'CMDPB', 'FGHVZ', 'ĂÂÎȘȚ', 'JQKWXY'];
+export const DEFAULT_PHRASES = ['Da', 'Nu', 'Mai așteaptă puțin', 'Vreau să spun ceva'];
+export const SECTIONS = { predictions: 'Sugestii', letters: 'Litere', phrases: 'Expresii', space: 'Spațiu', edit: 'Mesaj' };
+export const COMMON = ('da nu mai bine vreau este sunt aici acolo acum puțin mult încă gata te rog mulțumesc ' +
+  'apă aer pernă pătură poziție lumină frig cald doare obosit stânga dreapta sus jos ' +
+  'vorbim familie telefon muzică timp așteaptă schimbă ajută iubesc').split(' ');
+
+const fold = text => text.toLocaleLowerCase('ro').normalize('NFD').replace(/\p{M}/gu, '');
+const wordAtEnd = /[\p{L}\p{M}]+$/u;
+
+export function phraseList(lines) {
+  const seen = new Set();
+  return lines.map(line => line.trim().normalize('NFC')).filter(line => {
+    const key = line.toLocaleLowerCase('ro');
+    if (!line || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function completions(text, phrases, dictionary = COMMON) {
+  const prefix = text.match(wordAtEnd)?.[0];
+  if (!prefix) return [];
+  const key = fold(prefix);
+  const words = phrases.flatMap(p => p.match(/[\p{L}\p{M}]+/gu) || []);
+  return phraseList([...phrases, ...words, ...dictionary])
+    .filter(p => fold(p).startsWith(key) && p.toLocaleLowerCase('ro') !== prefix.toLocaleLowerCase('ro'));
+}
+
+const spaced = text => text && !/\s$/u.test(text) ? text + ' ' : text;
+const item = (action, label, value = label) => ({ action, label, value });
+
+export class SpellingBoard {
+  constructor(text, phrases, settings) {
+    this.text = text;
+    this.phrases = phrases;
+    this.settings = settings;
+    this.home();
+  }
+
+  home() {
+    const s = this.settings;
+    const words = s.predictions ? completions(this.text, this.phrases, s.dictionary).slice(0, s.predictions) : [];
+    this.page = 'Grupuri de litere';
+    const sections = {
+      predictions: words.map(w => item('complete', w)),
+      letters: s.groups.map(g => item('group', [...g].join(' '), g)),
+      phrases: s.showPhrases && this.phrases.length ? [item('phrases', 'Expresii', 0)] : [],
+      space: s.allowSpace && this.text && spaced(this.text) !== this.text ? [item('space', 'Spațiu')] : [],
+      edit: this.text && (s.allowSpeak || s.allowDelete || s.allowClear) ? [item('edit', 'Mesaj')] : [],
+    };
+    this.items = s.sectionOrder.flatMap(key => sections[key]);
+    this.index = 0;
+  }
+
+  next(step = 1) { this.index = (this.index + step + this.items.length) % this.items.length; }
+  get current() { return this.items[this.index]; }
+
+  submenu(title, choices) {
+    this.page = title;
+    this.items = [...choices, item('home', 'Înapoi')];
+    this.index = 0;
+  }
+
+  choose() {
+    const { action, value } = this.current;
+    return this.run(action, value);
+  }
+
+  run(action, value) {
+    const s = this.settings;
+    switch (action) {
+      case 'group':
+        this.submenu('Alege litera', [...value].map(c => item('letter', c)));
+        return;
+      case 'phrases': {
+        if (!s.showPhrases || !this.phrases.length) return;
+        value ??= 0;
+        const choices = this.phrases.slice(value, value + 5).map(p => item('append', p));
+        if (value + 5 < this.phrases.length) choices.push(item('phrases', 'Mai multe', value + 5));
+        this.submenu('Expresii', choices);
+        return;
+      }
+      case 'edit':
+        this.submenu('Mesaj', [
+          s.allowSpeak && item('speak', 'Rostește'),
+          s.allowDelete && item('delete', 'Șterge o literă'),
+          s.allowClear && item('new', 'Mesaj nou'),
+        ].filter(Boolean));
+        return;
+      case 'new':
+        this.submenu('Începi alt mesaj?', [item('home', 'Păstrează mesajul'), item('clear', 'Șterge mesajul')]);
+        return;
+      case 'letter': this.text += value.toLocaleLowerCase('ro'); break;
+      case 'complete': this.text = this.text.replace(wordAtEnd, () => value) + (s.autoSpace ? ' ' : ''); break;
+      case 'append': this.text = spaced(this.text) + value + (s.autoSpace ? ' ' : ''); break;
+      case 'space': if (s.allowSpace) this.text = spaced(this.text); break;
+      case 'delete': if (s.allowDelete) this.text = [...this.text].slice(0, -1).join(''); break;
+      case 'speak': if (!s.allowSpeak || !this.text.trim()) return; break;
+      case 'clear': this.text = ''; break;
+    }
+    this.home();
+    return action;
+  }
+}

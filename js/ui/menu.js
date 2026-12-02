@@ -20,6 +20,7 @@ export class Menu {
 
   open() {
     const a = this.app;
+    if (a.starting) return;
     const item = (label, fn, cls = '') =>
       h(
         'button',
@@ -37,6 +38,10 @@ export class Menu {
         'div',
         { class: 'menu-panel', role: 'dialog', 'aria-label': 'Meniu însoțitor' },
         h('div', { class: 'menu-title' }, 'Meniu însoțitor'),
+        a.started ? item(a.simMode ? 'Tastatură în simulare' : 'Scrie cu camera', () => a.show(a.writingDestination())) : null,
+        item('Scriere cu însoțitor', () => a.startAssisted()),
+        item('Reglaje și expresii', () => a.openWritingSettings()),
+        !a.started && a.mode !== 'start' ? item('Înapoi la pornire', () => a.show('start')) : null,
         a.started ? item('Ecran de test', () => a.show('test')) : null,
         a.started ? item('Calibrare', () => a.show('calibration')) : null,
         a.started ? item(a.paused ? 'Reia (scoate din pauză)' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
@@ -48,9 +53,12 @@ export class Menu {
       ),
     );
     this.el.hidden = false;
+    a.current?.onMenu?.();
   }
 
   close() {
+    if (this.el.hidden) return;
     this.el.hidden = true;
+    this.app.current?.onMenu?.();
   }
 }

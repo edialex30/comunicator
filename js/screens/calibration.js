@@ -12,8 +12,9 @@ const ABORT = new Error('calibrare oprită');
 const EYE_NAME = { both: 'ambii ochi', left: 'doar ochiul stâng', right: 'doar ochiul drept' };
 
 export function createCalibrationScreen(app) {
+  const gazeOnly = app.settings.writeGesture === 'gaze';
   let token = null; // calibrarea în curs: { aborted, frames }
-  let lastFaceAt = 0;
+  let lastFaceAt = -Infinity;
 
   const stepEl = h('div', { class: 'cal-step' });
   const bigEl = h('div', { class: 'cal-big' });
@@ -55,7 +56,7 @@ export function createCalibrationScreen(app) {
   }
 
   function showIntro() {
-    set('Calibrare', 'Calibrare', 'Durează cam 30 de secunde (45 cu privitul în sus). Telefonul stă în fața lui, la 30–40 cm, cu lumină pe față.', '');
+    set('Calibrare', gazeOnly ? 'Privirea în sus' : 'Clipit intenționat', 'Țineți telefonul în poziția în care veți comunica, cu lumină pe față.', '');
     setBar(0);
     const upBox = h('input', { type: 'checkbox', checked: true });
     body.replaceChildren(
@@ -63,15 +64,15 @@ export function createCalibrationScreen(app) {
         'ol',
         { class: 'cal-list' },
         h('li', {}, 'Stă relaxat și privește ecranul, 10 secunde.'),
-        h('li', {}, 'La fiecare semnal ține ochii închiși până la al doilea semnal (de 3 ori).'),
-        h('li', {}, 'Opțional: la semnal privește în sus, deasupra telefonului (de 3 ori).'),
+        !gazeOnly && h('li', {}, 'La semnal ține ochii închiși până la al doilea semnal (de 3 ori).'),
+        h('li', {}, (gazeOnly ? '' : 'Opțional · ') + 'La semnal privește în sus, apoi privește din nou ecranul (de 3 ori).'),
       ),
-      h('label', { class: 'check' }, upBox, h('span', {}, 'Include privitul în sus')),
+      !gazeOnly && h('label', { class: 'check' }, upBox, h('span', {}, 'Include privitul în sus')),
       h(
         'div',
         { class: 'row' },
         h('button', { class: 'btn btn-primary', onclick: () => run(upBox.checked) }, 'ÎNCEPE CALIBRAREA'),
-        h('button', { class: 'btn btn-ghost', onclick: () => app.show('test') }, 'Înapoi la ecranul de test'),
+        h('button', { class: 'btn btn-ghost', onclick: () => app.startAssisted() }, 'Scriere cu însoțitor'),
       ),
       simHint(),
     );
@@ -140,7 +141,7 @@ export function createCalibrationScreen(app) {
       return { frames };
     };
 
-    const total = includeUp ? 3 : 2;
+    const total = !gazeOnly && includeUp ? 3 : 2;
     body.replaceChildren(
       h('div', { class: 'row' }, h('button', { class: 'btn btn-ghost', onclick: cancel }, 'Oprește calibrarea')),
       simHint(),
@@ -152,24 +153,26 @@ export function createCalibrationScreen(app) {
       app.speech.say('Stai relaxat și privește ecranul. Clipește normal.');
       const openFrames = await collectOpen(10000);
 
-      set(`Pasul 2 din ${total}`, 'Închide ochii la semnal', 'Ține-i închiși până la al doilea semnal.', '');
-      setBar(0);
-      await say('Când auzi semnalul, închide ochii și ține-i închiși până la al doilea semnal.', 800);
       const closeReps = [];
-      while (closeReps.length < 5) {
-        const n = Math.max(3, closeReps.length + 1);
-        closeReps.push(await rep('close', closeReps.length, n));
-        setBar(closeReps.length / n);
-        if (closeReps.length >= 3) {
-          const hits = countCloseHits(openFrames, closeReps, app.settings.eyeMode);
-          if (hits >= 3 || closeReps.length >= 5) break;
-          await say('Încă o dată.', 400);
+      if (!gazeOnly) {
+        set(`Pasul 2 din ${total}`, 'Închide ochii la semnal', 'Ține-i închiși până la al doilea semnal.', '');
+        setBar(0);
+        await say('Când auzi semnalul, închide ochii și ține-i închiși până la al doilea semnal.', 800);
+        while (closeReps.length < 5) {
+          const n = Math.max(3, closeReps.length + 1);
+          closeReps.push(await rep('close', closeReps.length, n));
+          setBar(closeReps.length / n);
+          if (closeReps.length >= 3) {
+            const hits = countCloseHits(openFrames, closeReps, app.settings.eyeMode);
+            if (hits >= 3 || closeReps.length >= 5) break;
+            await say('Încă o dată.', 400);
+          }
         }
       }
 
       const upReps = [];
       if (includeUp) {
-        set(`Pasul 3 din ${total}`, 'Privește în sus la semnal', 'Deasupra telefonului, până la al doilea semnal.', '');
+        set(`Pasul ${total} din ${total}`, 'Privește în sus la semnal', 'Deasupra telefonului, până la al doilea semnal.', '');
         setBar(0);
         await say('Când auzi semnalul, privește în sus, deasupra telefonului, până la al doilea semnal.', 800);
         for (let i = 0; i < 3; i++) {
@@ -180,7 +183,7 @@ export function createCalibrationScreen(app) {
 
       set('Calculez…', '…', '', '');
       await wait(50);
-      const cal = computeCalibration({ openFrames, closeReps, upReps, eyeMode: app.settings.eyeMode });
+      const cal = computeCalibration({ openFrames, closeReps, upReps, gazeOnly, eyeMode: app.settings.eyeMode });
       if (cal.ok) app.saveCalibration(cal);
       app.sound.play(cal.ok ? 'done' : 'error');
       token = null;
@@ -202,7 +205,9 @@ export function createCalibrationScreen(app) {
     else set('Rezultat', 'Calibrarea nu a reușit', cal.reason, 'bad');
     setBar(1);
     const items = [];
-    if (cal.ok) {
+    if (cal.ok && cal.gazeOnly) {
+      items.push(`Privirea în sus s-a văzut clar la ${cal.up.hits} din 3 repetări. În tastatură, acest gest alege opțiunea afișată.`);
+    } else if (cal.ok) {
       items.push(`Selecția: ochi închiși cel puțin ${fmtSec(cal.intentMs)}.`);
       items.push(
         `Clipiri naturale văzute: ${cal.naturalBlinks.count}` +
@@ -214,7 +219,7 @@ export function createCalibrationScreen(app) {
       items.push(`Ochi folosiți: ${EYE_NAME[cal.eyeMode] || cal.eyeMode}.`);
     }
     const btns = [
-      h('button', { class: 'btn btn-primary', onclick: () => app.show('test') }, cal.ok ? 'GATA: mergi la test' : 'Mergi la ecranul de test'),
+      h('button', { class: 'btn btn-primary', onclick: () => cal.ok ? app.show('write') : app.startAssisted() }, cal.ok ? 'Deschide tastatura' : 'Scriere cu însoțitor'),
       h('button', { class: 'btn btn-ghost', onclick: showIntro }, 'Repetă calibrarea'),
     ];
     if (cal.suggestEyeMode && cal.alternative && cal.alternative.ok) {
