@@ -455,13 +455,14 @@ class App {
 
   // ---------- ecrane
   writingSetup() {
+    if (this.writingKind === 'personal') return 'personalStart';
     return this.writingKind === 'idea' ? 'ideaStart' : 'start';
   }
 
   openFeature(name) {
     if (this.starting) return;
     this.replyRound = null;
-    this.writingKind = name === 'ideaStart' ? 'idea' : 'free';
+    this.writingKind = ({ personalStart: 'personal', ideaStart: 'idea' })[name] || 'free';
     const head = this.headFeature(name);
     if (!head) return this.openWithoutCamera(name);
     this.setPaused(false, 'însoțitor');

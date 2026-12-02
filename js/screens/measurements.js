@@ -1,7 +1,7 @@
 import { load, save } from '../store.js';
 import { h, fmtSec, fmtDate, fmtNum } from '../ui/dom.js';
 
-const names = { reply: 'Răspuns la o întrebare', idea: 'Mesaj pornit de la o idee', free: 'Scriere liberă' };
+const names = { reply: 'Răspuns la o întrebare', idea: 'Mesaj pornit de la o idee', free: 'Scriere liberă', personal: 'Spun ce gândesc' };
 const key = 'communicationMeasures';
 const history = () => {
   const rows = load(key, []);
@@ -48,6 +48,6 @@ export function createMeasuresScreen(app) {
   });
   return { el: h('section', { class: 'screen write-settings' }, h('h1', {}, 'Măsurători'),
     h('label', { class: 'check' }, enabled, 'Măsoară timpul de comunicare'),
-    h('p', {}, 'Pentru o întrebare, măsurarea începe când apar replicile. Pentru o idee, începe la deschiderea unui mesaj gol. Se încheie când alegi replica sau comanda Rostește. Timpul include citirea, pauzele și corecturile.'),
+    h('p', {}, 'Pentru o întrebare, măsurarea începe când apar replicile. La scriere, începe când deschizi un mesaj gol. În „Spun ce gândesc”, pornește la gestul prin care începi mesajul. Se încheie când alegi replica sau comanda Rostește. Timpul include citirea, pauzele și corecturile.'),
     h('p', { class: 'muted' }, 'Telefonul păstrează ultimele 100 de rezultate din modul cu cameră. Salvează durata și numărul de cuvinte. Simulările sunt excluse.'), ...blocks, status) };
 }

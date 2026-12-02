@@ -5,6 +5,7 @@ import { HEAD_FEATURES } from '../screens/head-calibration.js';
 
 export function featureButtons(app) {
   const features = [
+    ['personalStart', 'Spun ce gândesc'],
     ...HEAD_FEATURES.map(f => [f.setup, f.label]),
     ['start', 'Scrie un mesaj'],
     ['ideaStart', 'Pornesc de la o idee'],

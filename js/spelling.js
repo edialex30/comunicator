@@ -129,3 +129,71 @@ export class SpellingBoard {
     return action;
   }
 }
+
+export class PersonalMessageBoard extends SpellingBoard {
+  constructor(text, phrases, settings) {
+    super(text, phrases, settings);
+    this.previousText = null;
+    this.waitForMessage();
+  }
+
+  waitForMessage() {
+    this.waiting = true;
+    this.page = 'Când vrei să vorbești';
+    this.items = [item('begin', this.text ? 'Continui mesajul' : 'Vreau să spun ceva')];
+    this.index = 0;
+  }
+
+  home() {
+    super.home();
+    this.waiting = false;
+    if (!this.items.some(option => option.action === 'edit')) this.items.push(item('edit', 'Mesaj'));
+    if (this.settings.sentenceStarters.length) this.items.push(item('starters', 'Începuturi de frază'));
+  }
+
+  run(action, value) {
+    if (this.waiting) {
+      if (action !== 'begin') return;
+      this.home();
+      return 'begin';
+    }
+    if (action === 'wait') {
+      this.waitForMessage();
+      return 'wait';
+    }
+    if (action === 'starters') {
+      this.submenu('Începuturi de frază', this.settings.sentenceStarters.map(phrase => item('append', phrase)));
+      return;
+    }
+    if (action === 'symbols') {
+      const symbols = [...new Set([...this.settings.personalSymbols].filter(char => char.trim()))];
+      this.submenu('Semne', symbols.map(char => item('symbol', char)));
+      return;
+    }
+    if (action === 'symbol') {
+      this.previousText = this.text;
+      if (/^[.,?!:;…\-]$/u.test(value)) this.text = this.text.trimEnd();
+      this.text += value;
+      this.home();
+      return 'symbol';
+    }
+    if (action === 'undo' && this.previousText !== null) {
+      this.text = this.previousText;
+      this.previousText = null;
+      this.home();
+      return 'undo';
+    }
+    const before = this.text;
+    const result = super.run(action, value);
+    if (this.text !== before) this.previousText = before;
+    if (action === 'edit') {
+      if (this.settings.allowDelete && this.previousText !== null) {
+        const index = this.current.action === 'speak' ? 1 : 0;
+        this.items.splice(index, 0, item('undo', 'Anulează ultima modificare'));
+      }
+      const options = this.settings.personalSymbols.trim() ? [item('symbols', 'Semne')] : [];
+      this.items.splice(this.items.length - 1, 0, ...options, item('wait', 'Revin mai târziu'));
+    }
+    return result;
+  }
+}

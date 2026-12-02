@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { showToast } from '../ui/toast.js';
 import { load, save } from '../store.js';
-import { SpellingBoard } from '../spelling.js';
+import { SpellingBoard, PersonalMessageBoard } from '../spelling.js';
 import { MOVEMENTS, ACTIONS, activeMovements, MovementInput, writingControls } from '../movements.js';
 import { vocabulary } from './writing-settings.js';
 import { ideaMatches, QUESTIONS } from '../conversation.js';
@@ -10,18 +10,22 @@ import { beginMeasure, finishMeasure, reviseMeasure } from './measurements.js';
 export function createWritingScreen(app) {
   const replying = app.writingKind === 'reply' && app.replyRound;
   const ideas = app.writingKind === 'idea';
-  const draftKey = (ideas ? 'ideaDraft' : 'draft') + (app.simMode ? 'Sim' : '');
+  const personal = app.writingKind === 'personal';
+  const draftKey = (personal ? 'personalDraft' : ideas ? 'ideaDraft' : 'draft') + (app.simMode ? 'Sim' : '');
   const saved = replying ? replying.draft : load(draftKey, '');
+  const draft = typeof saved === 'string' ? saved : '';
   const s = { ...writingControls(app.settings), returnToReplies: !!replying };
   const phrases = vocabulary(s);
   const suggestions = [...phrases, ...(s.questionLibrary ?? QUESTIONS).flatMap(q => q.replies)];
-  const board = new SpellingBoard(typeof saved === 'string' ? saved : '', phrases, s,
-    ideas || replying ? prefix => ideaMatches(prefix, suggestions) : null);
-  const kind = ideas ? 'idea' : 'free';
-  let trial = replying ? replying.trial : !board.text ? beginMeasure(app, kind) : null;
+  const board = personal ? new PersonalMessageBoard(draft, phrases, s)
+    : new SpellingBoard(draft, phrases, s, ideas || replying ? prefix => ideaMatches(prefix, suggestions) : null);
+  const kind = personal ? 'personal' : ideas ? 'idea' : 'free';
+  let trial = replying ? replying.trial : !board.waiting && !board.text ? beginMeasure(app, kind) : null;
   const custom = ['custom', 'headEyes'].includes(s.writeGesture) ? new MovementInput(s, app.writingSamples()) : null;
   const instructions = custom ? activeMovements(s).map(id => MOVEMENTS[id] + ' → ' + ACTIONS[s.bindings[id]]).join(' · ') : '';
   const gaze = app.settings.writeGesture === 'gaze';
+  const chooseGesture = custom ? activeMovements(s).filter(id => s.bindings[id] === 'choose').map(id => MOVEMENTS[id]).join(' sau ')
+    : gaze ? 'Privire în sus' : 'Închidere a ochilor';
   const calibrated = app.writingCalibrated();
   const config = app.gestureConfig();
   const speed = Number(app.settings.scanMs) || 1500;
@@ -34,7 +38,7 @@ export function createWritingScreen(app) {
   const pause = h('button', { class: 'btn btn-ghost', onclick: () => app.togglePauseManual() });
   const setup = h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii');
   const el = h('section', { class: 'screen writer' },
-    h('h1', {}, replying ? replying.question : ideas ? 'Pornesc de la o idee' : 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, pause, setup));
+    h('h1', {}, replying ? replying.question : personal ? 'Spun ce gândesc' : ideas ? 'Pornesc de la o idee' : 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, pause, setup));
   el.style.setProperty('--write-scale', s.fontPercent / 100);
   card.style.backgroundColor = s.focusColor;
   card.style.color = s.focusInk;
@@ -73,7 +77,9 @@ export function createWritingScreen(app) {
     const upcoming = board.items[(board.index + 1) % board.items.length];
     const previous = board.items[(board.index + board.items.length - 1) % board.items.length];
     next.textContent = s.writeGesture === 'headEyes' ? '‹ ' + previous.label + '　·　' + upcoming.label + ' ›' : 'Urmează · ' + upcoming.label;
-    message.textContent = board.text || '…';
+    next.hidden = !s.showNext || !!board.waiting;
+    message.hidden = !!board.waiting;
+    message.textContent = board.waiting ? '' : board.text || '…';
     message.scrollTop = message.scrollHeight;
     announced = false;
     resetTime();
@@ -86,6 +92,7 @@ export function createWritingScreen(app) {
     else if (!calibrated) text = 'Deschide Calibrare din meniu pentru gesturile alese.';
     else if (!live()) text = 'Aștept să văd fața.';
     else if (custom && !custom.ready) text = 'Revino la mijloc pentru următorul gest.';
+    else if (board.waiting) text = chooseGesture + ' pentru a începe.';
     else if (custom?.held) text = 'Menține poziția · ' + ACTIONS[s.bindings[custom.held]];
     else if (custom) text = instructions;
     else text = gaze ? 'Privește în sus pentru a alege, apoi revino la mijloc.' : 'Ține ochii închiși scurt pentru a alege.';
@@ -95,12 +102,15 @@ export function createWritingScreen(app) {
   function act(command) {
     if (command === 'pause') { app.togglePauseManual(); return; }
     if (blocked()) return;
+    if (board.waiting && command !== 'choose') return;
     silence();
     const before = board.text;
     let action;
     if (command === 'next' || command === 'previous') board.next(command === 'next' ? 1 : -1);
     else action = command === 'choose' ? board.choose() : board.run(command);
     if (action === 'replies' && replying) { app.show('conversation'); return; }
+    if (action === 'begin' && !board.text) trial = beginMeasure(app, kind);
+    if (action === 'wait') trial = null;
     if (board.text !== before) {
       if (replying) replying.draft = board.text;
       else if (!save(draftKey, board.text)) showToast('Mesajul poate fi păstrat doar până închizi aplicația.');
@@ -127,7 +137,7 @@ export function createWritingScreen(app) {
         resetTime();
         if (!ok) showToast('Vocea românească nu este disponibilă. Mesajul se vede pe ecran.');
       });
-    } else if (s.playTick) app.sound.play('caught');
+    } else if (s.playTick) app.sound.play(action === 'begin' ? 'done' : 'caught');
   }
 
   function tick() {
@@ -136,7 +146,7 @@ export function createWritingScreen(app) {
       resetInput();
       return;
     }
-    if (held || speaking || !armed) return;
+    if (board.waiting || held || speaking || !armed) return;
     if (app.settings.readOptions && app.speech.localVoice && !announced) {
       announced = true;
       speaking = true;

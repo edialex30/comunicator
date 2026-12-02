@@ -12,6 +12,7 @@ export function createHomeScreen(app) {
 
 export function createStartScreen(app) {
   const ideas = app.writingKind === 'idea';
+  const personal = app.writingKind === 'personal';
   const status = h('p', { class: 'start-status', role: 'status', 'aria-live': 'polite' });
   const savedMode = app.settings.writeGesture;
   const start = (mode, simulation = false) => {
@@ -44,7 +45,8 @@ export function createStartScreen(app) {
   const el = h(
     'section',
     { class: 'screen start' },
-    h('h1', { class: 'start-title' }, ideas ? 'Pornesc de la o idee' : 'Scrie un mesaj'),
+    h('h1', { class: 'start-title' }, personal ? 'Spun ce gândesc' : ideas ? 'Pornesc de la o idee' : 'Scrie un mesaj'),
+    personal && h('p', { class: 'start-help' }, 'Lasă telefonul pregătit. Când vrei să scrii, folosește gestul „Alege”. Poți începe cu orice literă sau poți alege un început de frază.'),
     ideas && h('p', { class: 'start-help' }, 'Alege primele litere ale cuvintelor. De exemplu, „msp” poate propune „Mai stai puțin cu mine”. Poți edita sugestia sau scrie mesajul literă cu literă.'),
     btn,
     h('ul', { class: 'plain start-gestures' }, ...legend),

@@ -2,7 +2,7 @@
 import { GROUPS, COMMON } from './spelling.js';
 
 // Crește la fiecare publicare. Aceeași valoare trebuie să fie și în sw.js (un test verifică asta).
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';
 export const STAGE = 2;
 
 // Valori implicite pentru gesturi. Duratele sunt în milisecunde.
@@ -42,6 +42,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sectionOrder: ['predictions', 'letters', 'phrases', 'space', 'edit'],
   predictions: 3,
   dictionary: COMMON,
+  sentenceStarters: ['Simt', 'Mi-e dor de', 'Mă gândesc la', 'Aș vrea să', 'Îmi amintesc de', 'Vreau să te întreb'],
+  personalSymbols: '.,?!-',
   autoSpace: true,
   showPhrases: true,
   showNext: true,

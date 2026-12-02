@@ -14,6 +14,7 @@ export function createWritingSettings(app) {
   const form = h('form', { class: 'screen write-settings' });
   const status = h('p', { role: 'status' });
   const phrases = h('textarea', { rows: 6, value: vocabulary(app.settings).join('\n') });
+  const starters = h('textarea', { rows: 6, value: app.settings.sentenceStarters.join('\n') });
   const controls = new Map();
   const section = (title, ...children) => h('details', { class: 'ts-box' }, h('summary', {}, title), ...children);
   let fieldCount = 0;
@@ -95,6 +96,10 @@ export function createWritingSettings(app) {
     section('Cuvinte și expresii personale', check('showPhrases', 'Afișează lista de expresii pe tastatură'),
       label('Câte un cuvânt sau o expresie pe rând, în ordinea dorită', phrases),
       numeric('phrasePageSize', 'Număr maxim de opțiuni pe ecran în cele două coloane', 2, 8)),
+    section('Spun ce gândesc',
+      label('Începuturi de frază · câte unul pe rând', starters),
+      h('p', { class: 'muted' }, 'Lasă lista goală pentru a ascunde începuturile de frază.'),
+      field('personalSymbols', 'Semne de punctuație și simboluri', 'text')),
     section('Afișare, sunet și voce',
       numeric('fontPercent', 'Mărimea literelor și a mesajului (%)', 60, 200),
       field('focusColor', 'Culoarea opțiunii', 'color'), field('focusInk', 'Culoarea textului opțiunii', 'color'),
@@ -154,6 +159,7 @@ export function createWritingSettings(app) {
       }
     }
     settings.phrases = phraseList(phrases.value.split(/\r?\n/));
+    settings.sentenceStarters = phraseList(starters.value.split(/\r?\n/));
     if (!save('settings', settings)) {
       status.textContent = 'Telefonul nu a putut salva modificările. Formularul este încă deschis.';
       return;

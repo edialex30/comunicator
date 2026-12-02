@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_SETTINGS } from '../js/config.js';
-import { SpellingBoard, GROUPS, phraseList } from '../js/spelling.js';
+import { SpellingBoard, PersonalMessageBoard, GROUPS, phraseList } from '../js/spelling.js';
 import { trainMovement, MovementInput, headAnswerSettings, validHeadPair } from '../js/movements.js';
 
 function choose(board, action, value) {
@@ -73,6 +73,62 @@ test('toate expresiile rămân accesibile pe mai multe pagini', () => {
   choose(b, 'phrases', 10);
   choose(b, 'append', 'Expresia 13');
   assert.equal(b.text, 'Expresia 13 ');
+});
+
+test('mesajul personal începe doar la alegere și poate fi compus integral din litere', () => {
+  const b = new PersonalMessageBoard('', [], DEFAULT_SETTINGS);
+  for (const command of ['next', 'edit', 'speak', 'space', 'delete', 'starters']) {
+    b.next();
+    assert.equal(b.run(command), undefined);
+    assert.equal(b.current.action, 'begin');
+    assert.equal(b.text, '');
+  }
+  assert.equal(b.choose(), 'begin');
+  for (const c of 'DUNĂRE') choose(b, 'letter', c);
+  assert.equal(b.text, 'dunăre');
+  choose(b, 'edit');
+  assert.equal(choose(b, 'wait'), 'wait');
+  assert.equal(b.current.label, 'Continui mesajul');
+  assert.equal(b.run('speak'), undefined);
+  assert.equal(b.choose(), 'begin');
+  choose(b, 'edit');
+  assert.equal(choose(b, 'speak'), 'speak');
+  assert.equal(b.text, 'dunăre');
+});
+
+test('un început personal completează ciorna și poate fi retras dintr-o singură alegere', () => {
+  const s = { ...DEFAULT_SETTINGS, sentenceStarters: ['Îmi place'] };
+  const b = new PersonalMessageBoard('azi', [], s);
+  b.choose();
+  b.next(-1);
+  assert.equal(b.current.action, 'starters');
+  b.choose();
+  assert.equal(b.choose(), 'append');
+  assert.equal(b.text, 'azi Îmi place ');
+  choose(b, 'edit');
+  assert.equal(choose(b, 'undo'), 'undo');
+  assert.equal(b.text, 'azi');
+  choose(b, 'edit');
+  assert.ok(!b.items.some(i => i.action === 'undo'));
+  const plain = new PersonalMessageBoard('', [], { ...s, sentenceStarters: [], allowDelete: false });
+  plain.choose();
+  assert.ok(!plain.items.some(i => i.action === 'starters'));
+  choose(plain, 'letter', 'A');
+  choose(plain, 'edit');
+  assert.ok(!plain.items.some(i => i.action === 'undo'));
+});
+
+test('punctuația personalizată poate urma o completare cu spațiu automat', () => {
+  const b = new PersonalMessageBoard('Ce mai faci ', [], { ...DEFAULT_SETTINGS, personalSymbols: '?„?' });
+  b.choose();
+  choose(b, 'edit');
+  choose(b, 'symbols');
+  assert.deepEqual(b.items.map(i => i.label), ['?', '„', 'Înapoi']);
+  choose(b, 'symbol', '?');
+  assert.equal(b.text, 'Ce mai faci?');
+  choose(b, 'edit');
+  choose(b, 'undo');
+  assert.equal(b.text, 'Ce mai faci ');
 });
 
 const samples = (key, value) => Array.from({ length: 15 }, () => ({ [key]: value }));

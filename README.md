@@ -4,6 +4,14 @@ Aplicație de comunicare în română. Alege o funcție la pornire sau din meniu
 Merge în browser, fără cont și fără server. Camera e analizată pe dispozitiv, iar datele
 (calibrare, setări, istoric) rămân doar pe dispozitiv.
 
+## Spun ce gândesc
+
+Alege **☰ Funcții → Spun ce gândesc → Pornește cu capul și privirea**. După calibrare poți lăsa telefonul deschis în fața lui. Ecranul așteaptă la **Vreau să spun ceva**. Când vrea să înceapă, el privește în sus sau folosește gestul lui pentru **Alege**. Se aude un semnal dacă este activat în reglaje.
+
+Poate scrie orice cuvânt literă cu literă. Cu comenzile inițiale, o mișcare la stânga de la prima opțiune duce la **Începuturi de frază**. Aici poate alege, de exemplu, „Mi-e dor de” și scrie singur continuarea. În **Reglaje și expresii → Spun ce gândesc** familia poate edita aceste începuturi sau poate goli lista.
+
+Privirea în jos deschide comenzile mesajului. **Anulează ultima modificare** retrage dintr-o dată inclusiv o sugestie întreagă. Din **Semne** poate alege cratima sau semnul întrebării. **Rostește** citește mesajul ales de el dacă telefonul are o voce românească locală. **Revin mai târziu** păstrează ciorna pe telefon și readuce ecranul în așteptare. Când e pregătit, poate alege **Continui mesajul** cu același gest.
+
 ## DA/NU din cap
 
 Alege **DA/NU din cap** și apasă **Calibrează**. Ține telefonul în poziția obișnuită. Pe ecran apar pe rând trei instrucțiuni.
