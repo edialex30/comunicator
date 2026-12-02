@@ -63,13 +63,20 @@ export function createWritingSettings(app) {
   }
   form.append(
     h('h1', {}, 'Reglaje și expresii'),
+    section('Răspunsuri NU / DA cu capul',
+      numeric('headLeftMs', 'Cap spre stânga · NU · durată (ms)', 100, 10000, 10),
+      numeric('headRightMs', 'Cap spre dreapta · DA · durată (ms)', 100, 10000, 10),
+      numeric('headTriggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
+      numeric('headReleasePct', 'Prag de revenire la mijloc (%)', 1, 100)),
     field('writeGesture', 'Controlul tastaturii', 'select', { gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
     numeric('scanMs', 'Timp pentru fiecare opțiune (ms)', 200, 30000, 10),
     check('autoScan', 'Treci automat la următoarea opțiune'),
     mappings,
     section('Litere și ordinea opțiunilor',
-      label('Grupuri de litere sau simboluri · câte un grup pe rând', groups),
-      h('p', { class: 'muted' }, 'Scrie caracterele în ordinea dorită. Poți include cifre și punctuație.'),
+      field('letterMode', 'Cum alegi o literă', 'select', { direct: 'Direct, literă cu literă', groups: 'Întâi grupul, apoi litera' }),
+      check('prioritizeLetters', 'În modul direct, oferă mai întâi literele care continuă cuvinte din dicționar și expresii'),
+      label('Litere și simboluri în ordinea dorită', groups),
+      h('p', { class: 'muted' }, 'În modul pe grupuri, fiecare rând formează un grup. Poți include cifre și punctuație.'),
       h('h3', {}, 'Ordinea pe tastatură'), orderBox,
       numeric('predictions', 'Număr maxim de sugestii (0 le oprește)', 0, 10),
       label('Dicționar de sugestii · cuvinte separate prin spații', dictionary),
@@ -125,7 +132,8 @@ export function createWritingSettings(app) {
       if (details) details.open = true;
       node.focus();
     }
-    if (!settings.groups.length) return invalid(groups, 'Adaugă cel puțin un grup de litere sau simboluri.');
+    if (!settings.groups.length) return invalid(groups, 'Adaugă cel puțin o literă sau un simbol.');
+    if (settings.headReleasePct >= settings.headTriggerPct) return invalid(controls.get('headReleasePct'), 'Pragul de revenire a capului trebuie să fie sub cel de activare.');
     if (settings.releasePct >= settings.triggerPct) return invalid(controls.get('releasePct'), 'Pragul de revenire trebuie să fie sub cel de activare.');
     if (settings.writeGesture === 'custom' && !Object.values(settings.bindings).includes('choose')) {
       return invalid(controls.get('bindings.up'), 'Pentru tastatura cu gesturi, atribuie comanda „Alege” cel puțin unei mișcări.');

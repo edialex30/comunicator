@@ -6,7 +6,7 @@ export const MOVEMENTS = {
 };
 export const ACTIONS = {
   off: 'Oprit', choose: 'Alege', next: 'Următoarea opțiune', previous: 'Opțiunea precedentă',
-  home: 'Înapoi la grupuri', delete: 'Șterge o literă', space: 'Spațiu', speak: 'Rostește mesajul',
+  home: 'Înapoi la tastatură', delete: 'Șterge o literă', space: 'Spațiu', speak: 'Rostește mesajul',
   pause: 'Pauză / reluare', phrases: 'Deschide expresiile',
 };
 const signals = {
@@ -40,6 +40,21 @@ export function trainMovement(id, resting, moving) {
 }
 
 export const activeMovements = settings => Object.keys(MOVEMENTS).filter(id => settings.bindings[id] !== 'off');
+
+export function headAnswerSettings(settings) {
+  return {
+    bindings: { up: 'off', down: 'off', blink: 'off', left: 'NU', right: 'DA' },
+    holdMs: { left: settings.headLeftMs, right: settings.headRightMs },
+    triggerPct: settings.headTriggerPct, releasePct: settings.headReleasePct,
+  };
+}
+
+export function validHeadPair(pair) {
+  return ['left', 'right'].every(id => {
+    const p = pair?.[id];
+    return p?.key === 'nose' && Number.isFinite(p.base) && Number.isFinite(p.span) && p.span !== 0;
+  }) && pair.left.base === pair.right.base && Math.sign(pair.left.span) !== Math.sign(pair.right.span);
+}
 
 export class MovementInput {
   constructor(settings, samples) {

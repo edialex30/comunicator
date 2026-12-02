@@ -22,11 +22,17 @@ export function createWritingScreen(app, assisted) {
   const message = h('div', { class: 'write-message', role: 'status', 'aria-label': 'Mesajul meu' });
   const hint = h('p', { class: 'write-hint' });
   const card = h('button', { type: 'button', class: 'write-card', onclick: () => act('choose') }, page, focus);
-  const advance = h('button', { class: 'btn', hidden: s.autoScan, onclick: () => act('next') }, 'Următoarea opțiune');
+  const advance = h('button', { class: 'btn', hidden: s.autoScan && !assisted, onclick: () => act('next') }, 'Următoarea opțiune');
+  const shortcuts = [
+    s.showPhrases && board.phrases.length > 0 && ['phrases', 'Expresii'],
+    s.allowSpace && ['space', 'Spațiu'],
+    s.allowDelete && ['delete', 'Șterge o literă'],
+  ].filter(Boolean).map(([action, label]) => h('button', { class: 'btn btn-ghost', onclick: () => act(action) }, label));
   const pause = h('button', { class: 'btn btn-ghost', onclick: () => app.togglePauseManual() });
   const setup = h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii');
   const el = h('section', { class: 'screen writer' },
-    h('h1', {}, 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, advance, pause, setup));
+    h('h1', {}, 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, advance, pause, setup),
+    assisted && h('div', { class: 'row' }, shortcuts));
   el.style.setProperty('--write-scale', s.fontPercent / 100);
   card.style.backgroundColor = s.focusColor;
   card.style.color = s.focusInk;
@@ -75,6 +81,7 @@ export function createWritingScreen(app, assisted) {
   function updateStatus() {
     card.disabled = blocked();
     advance.disabled = blocked();
+    if (assisted) for (const button of shortcuts) button.disabled = card.disabled;
     pause.textContent = app.paused ? 'Reia' : 'Pauză';
     let text;
     if (app.paused) text = 'Scrierea este în pauză.';

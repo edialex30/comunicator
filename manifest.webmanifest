@@ -1,7 +1,7 @@
 {
   "name": "Comunicator",
   "short_name": "Comunicator",
-  "description": "Scriere cu privirea, litere și expresii personale în română.",
+  "description": "NU sau DA, scriere cu privirea și expresii personale în română.",
   "lang": "ro",
   "dir": "ltr",
   "start_url": "./",

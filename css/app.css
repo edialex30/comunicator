@@ -132,6 +132,46 @@ p { margin: 0.4em 0; }
   padding: 12px 14px;
   border-radius: 14px;
 }
+.start-status:empty { display: none; }
+
+.answers {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-top: clamp(0px, 3vh, 30px);
+  text-align: center;
+}
+.answers h1 { font-size: clamp(25px, 6vw, 40px); }
+.answer-prompt { min-height: 2.8em; margin: 8px auto 16px; max-width: 32em; }
+.answer-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.answer-option {
+  display: flex;
+  container-type: inline-size;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: clamp(120px, 30vh, 280px);
+  padding: 8px;
+  border: 2px solid #939ca8;
+  border-radius: 20px;
+  background: var(--panel2);
+  color: var(--fg);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.answer-option strong { font-size: calc(clamp(36px, 13vw, 84px) * var(--write-scale)); }
+@supports (font-size: 1cqi) {
+  .answer-option strong { font-size: min(65cqi, calc(clamp(36px, 13vw, 84px) * var(--write-scale))); }
+}
+.answer-arrow { margin-bottom: 8px; font-size: clamp(24px, 7vw, 48px); }
+.answer-option:disabled { cursor: default; opacity: 1; }
+.answer-option:focus-visible { outline: 4px solid var(--info); outline-offset: 3px; }
+.answer-option.chosen { background: var(--answer-focus); color: var(--answer-ink); border-color: var(--answer-focus); }
+.answered .answer-option:not(.chosen) { opacity: .48; }
+.answers > .btn, .answers > .start-status { margin-top: 16px; }
+.answer-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto; }
+body:is([data-screen="answers"], [data-screen="start"], [data-screen="assisted"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
+body:is([data-screen="headAnswers"], [data-screen="headCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
 
 /* ---------- indicatorul permanent */
 #indicator {
@@ -289,6 +329,10 @@ body.sim-on #warnings { bottom: calc(var(--sab) + 140px); }
 .sim-custom #sim-pad .sim-btn { display: block; min-height: 48px; font-size: 15px; }
 .sim-custom #sim-pad .sim-close { grid-column: span 2; }
 body.sim-on.sim-custom #screen { padding-bottom: calc(var(--sab) + 124px); }
+body.sim-head #sim-pad { grid-template-columns: repeat(2, 1fr); }
+body.sim-head #sim-pad .sim-btn { display: none; }
+body.sim-head #sim-pad :is(.sim-left, .sim-right) { display: block; min-height: 52px; }
+body.sim-head #screen { padding-bottom: calc(var(--sab) + 86px); }
 
 /* ---------- calibrare */
 .calibration { display: flex; flex-direction: column; gap: 14px; }

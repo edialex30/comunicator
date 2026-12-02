@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_SETTINGS } from '../js/config.js';
 import { SpellingBoard, GROUPS, phraseList } from '../js/spelling.js';
-import { trainMovement, MovementInput } from '../js/movements.js';
+import { trainMovement, MovementInput, headAnswerSettings, validHeadPair } from '../js/movements.js';
 
 function choose(board, action, value) {
   const index = board.items.findIndex(i => i.action === action && (value === undefined || i.value === value));
@@ -13,12 +13,29 @@ function choose(board, action, value) {
 
 test('fiecare literă românească se poate scrie cu două alegeri', () => {
   assert.equal(new Set(GROUPS.join('')).size, 31);
-  const b = new SpellingBoard('', [], DEFAULT_SETTINGS);
+  const b = new SpellingBoard('', [], { ...DEFAULT_SETTINGS, letterMode: 'groups' });
   for (const c of 'POZIȚIE') {
     choose(b, 'group', GROUPS.find(g => g.includes(c)));
     choose(b, 'letter', c);
   }
   assert.equal(b.text, 'poziție');
+});
+
+test('implicit fiecare literă se alege direct, inclusiv după o sugestie', () => {
+  const b = new SpellingBoard('', ['Poziție'], DEFAULT_SETTINGS);
+  for (const c of 'POZIȚIE') {
+    assert.equal(b.items.some(i => i.action === 'group'), false);
+    assert.equal(b.items.filter(i => i.action === 'letter').length, 31);
+    choose(b, 'letter', c);
+  }
+  assert.equal(b.text, 'poziție');
+});
+
+test('literele din continuări au prioritate opțională, inclusiv după un prefix cu diacritice', () => {
+  const cfg = { ...DEFAULT_SETTINGS, groups: ['AȚR', 'RT'], dictionary: ['țară', 'țara'], predictions: 0 };
+  const letters = (text, s) => new SpellingBoard(text, ['Țată'], s).items.filter(i => i.action === 'letter').map(i => i.value);
+  assert.deepEqual(letters('ta', cfg), ['R', 'T', 'A', 'Ț']);
+  assert.deepEqual(letters('ță', { ...cfg, prioritizeLetters: false }), ['A', 'Ț', 'R', 'T']);
 });
 
 test('expresiile personale completează prefixul și păstrează restul mesajului', () => {
@@ -45,7 +62,6 @@ test('ordinea, simbolurile, dicționarul și comenzile personalizate ajung pe ta
   assert.ok(!b.items.some(i => i.action === 'edit'));
   choose(b, 'complete', 'țelină');
   assert.equal(b.text, 'țelină');
-  choose(b, 'group', 'Ț1!');
   choose(b, 'letter', '!');
   assert.equal(b.text, 'țelină!');
 });
@@ -61,6 +77,31 @@ test('toate expresiile rămân accesibile pe mai multe pagini', () => {
 
 const samples = (key, value) => Array.from({ length: 15 }, () => ({ [key]: value }));
 const headProfile = trainMovement('left', samples('nose', 0.06), samples('nose', -0.07));
+
+test('NU și DA folosesc laturile calibrate, separat de scriere, inclusiv cu semnul camerei inversat', () => {
+  const cfg = headAnswerSettings({ ...DEFAULT_SETTINGS, headLeftMs: 200, headRightMs: 400 });
+  for (const sign of [-1, 1]) {
+    const pair = { left: trainMovement('left', samples('nose', 0), samples('nose', .12 * sign)),
+      right: trainMovement('right', samples('nose', 0), samples('nose', -.16 * sign)) };
+    assert.ok(validHeadPair(pair));
+    assert.equal(validHeadPair({ left: pair.left, right: pair.left }), false);
+    assert.equal(validHeadPair({ left: pair.left }), false);
+    const input = new MovementInput(cfg, pair);
+    let t = 0;
+    const send = (nose, n) => Array.from({ length: n }, () => input.update({ face: true, t: t += 100, values: { nose } })).filter(Boolean);
+    assert.deepEqual(send(.12 * sign, 10), []);
+    assert.deepEqual(send(0, 15), []);
+    assert.deepEqual(send(.12 * sign, 12), ['NU']);
+    input.reset();
+    assert.deepEqual(send(-.16 * sign, 8), []);
+    send(0, 3);
+    send(-.16 * sign, 2);
+    input.update({ face: false, t: t += 100 });
+    assert.deepEqual(send(-.16 * sign, 6), []);
+    send(0, 3);
+    assert.deepEqual(send(-.16 * sign, 12), ['DA']);
+  }
+});
 
 test('calibrarea capului învață direcția, cea a privirii respinge zgomotul și lipsa datelor', () => {
   assert.ok(headProfile.span < 0);

@@ -22,7 +22,9 @@ import { createTestScreen } from './screens/test.js';
 import { createWritingScreen } from './screens/writing.js';
 import { createWritingSettings } from './screens/writing-settings.js';
 import { createMovementsScreen } from './screens/movements.js';
-import { activeMovements } from './movements.js';
+import { createAnswersScreen } from './screens/answers.js';
+import { createHeadCalibration } from './screens/head-calibration.js';
+import { activeMovements, validHeadPair } from './movements.js';
 
 // Înainte de orice altceva: nicio cerere nu are voie să plece de pe dispozitiv.
 installNetGuard();
@@ -83,6 +85,7 @@ class App {
     if (!this.settings.overrides || typeof this.settings.overrides !== 'object') this.settings.overrides = {};
     this.cals = { real: validCal(store.load('calibration', null)), sim: validCal(store.load('calibrationSim', null)) };
     this.motionCals = { real: store.load('motions', {}) || {}, sim: store.load('motionsSim', {}) || {} };
+    this.headCals = { real: store.load('headPair', null), sim: store.load('headPairSim', null) };
     if (!savedSettings.writeGesture && this.cals.real && !this.cals.real.up.enabled) this.settings.writeGesture = 'blink';
     this.calHistory = (store.load('calHistory', []) || []).filter(validCal);
     this.sound = new Sound();
@@ -138,6 +141,19 @@ class App {
 
   motionSamples() {
     return this.motionCals[this.simMode ? 'sim' : 'real'];
+  }
+
+  headPair() {
+    return this.headCals[this.simMode ? 'sim' : 'real'];
+  }
+
+  saveHeadPair(pair) {
+    this.headCals[this.simMode ? 'sim' : 'real'] = pair;
+    return store.save(this.simMode ? 'headPairSim' : 'headPair', pair);
+  }
+
+  headDestination() {
+    return validHeadPair(this.headPair()) ? 'headAnswers' : 'headCalibration';
   }
 
   saveMotionSamples() {
@@ -203,14 +219,14 @@ class App {
 
   // ---------- pornire
   // Apelată direct din apăsarea unui buton: sunetul și vocea se deblochează înainte de orice „await”.
-  start({ simulation = false } = {}) {
+  start({ simulation = false, target = 'write' } = {}) {
     this.sound.unlock();
     this.speech.unlock();
     if (!simulation) this._requestFullscreen();
-    return this._start(simulation);
+    return this._start(simulation, target);
   }
 
-  async _start(simulation) {
+  async _start(simulation, target) {
     if (this.starting) return;
     this.starting = true;
     const status = (text, err) => this.current?.setStatus?.(text, err);
@@ -254,6 +270,10 @@ class App {
       this.applyConfig();
       this.started = true;
       this._updateSimPad();
+      if (target === 'answers') {
+        this.show(this.headDestination());
+        return;
+      }
       if (!this.speech.hasRomanian) {
         await this.speech.ready;
       }
@@ -261,6 +281,7 @@ class App {
       if (!this.speech.hasRomanian) showToast('Nu există voce românească pe acest dispozitiv. Vedeți Diagnostic pe ecranul de test.', 6000, 'bad');
     } catch (e) {
       logError('start', e);
+      this.stopCapture();
       status(e instanceof UserError ? e.message : `Nu am putut porni: ${(e && e.message) || e}`, true);
     } finally {
       this.starting = false;
@@ -268,13 +289,14 @@ class App {
   }
 
   setSimulation(on) {
+    const answers = ['answers', 'headAnswers', 'headCalibration'].includes(this.mode);
     this.simulator.release();
     this.settings.simulation = !!on;
     this.saveSettings();
     this.started = false;
     this._updateSimPad();
-    this.show('start');
-    return this.start({ simulation: !!on });
+    this.show(answers ? 'answers' : 'start');
+    return this.start({ simulation: !!on, target: answers ? 'answers' : 'write' });
   }
 
   _wirePipeline() {
@@ -314,7 +336,7 @@ class App {
   // ---------- gesturi
   _onGesture(type, d) {
     try {
-      if (this.mode === 'calibration' || !this.started) return; // calibrarea își citește singură datele
+      if (['calibration', 'headCalibration', 'headAnswers'].includes(this.mode) || !this.started) return;
       if (this.menu.isOpen || document.hidden || ['movements', 'assisted', 'writingSettings'].includes(this.mode)) return;
       if (this.mode === 'write') {
         this.current?.onGesture?.(type, d);
@@ -415,18 +437,24 @@ class App {
     this.show('writingSettings');
   }
 
-  startAssisted() {
-    if (this.starting) return;
-    this.sound.unlock();
-    this.speech.unlock();
-    this.wake.enable();
+  stopCapture() {
     this.pipeline?.destroy();
     this.pipeline = null;
     this.simulator.release();
     this.started = false;
     this.indicator.setSim(false);
     this.indicator.setCameraOff();
-    this.show('assisted');
+    this._updateSimPad();
+  }
+
+  startAssisted(name = 'assisted') {
+    if (this.starting) return;
+    this.sound.unlock();
+    this.speech.unlock();
+    this.wake.enable();
+    this.stopCapture();
+    this.setPaused(false, 'însoțitor');
+    this.show(name);
   }
 
   show(name) {
@@ -446,7 +474,9 @@ class App {
     document.body.dataset.screen = name;
     try {
       let scr;
-      if (name === 'calibration') scr = createCalibrationScreen(this);
+      if (name === 'answers' || name === 'headAnswers') scr = createAnswersScreen(this, name === 'headAnswers');
+      else if (name === 'headCalibration') scr = createHeadCalibration(this);
+      else if (name === 'calibration') scr = createCalibrationScreen(this);
       else if (name === 'movements') scr = createMovementsScreen(this);
       else if (name === 'test') scr = createTestScreen(this);
       else if (name === 'assisted' || name === 'write') scr = createWritingScreen(this, name === 'assisted');
@@ -517,7 +547,7 @@ class App {
           return;
         }
         const motion = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-        if (motion && this.settings.writeGesture === 'custom') {
+        if (motion && (this.settings.writeGesture === 'custom' || ['headCalibration', 'headAnswers'].includes(this.mode))) {
           e.preventDefault();
           this.simulator[motion] = true;
           return;
@@ -532,7 +562,7 @@ class App {
         return;
       }
       if (e.repeat) return;
-      if ((e.key === 'r' || e.key === 'R') && this.started) this.show('calibration');
+      if ((e.key === 'r' || e.key === 'R') && this.started) this.show(['headAnswers', 'headCalibration'].includes(this.mode) ? 'headCalibration' : 'calibration');
       else if ((e.key === 't' || e.key === 'T') && this.started) this.show('test');
       else if (e.key === 'Escape') {
         if (this.menu.isOpen) this.menu.close();
@@ -585,15 +615,17 @@ class App {
       mk('⬆ privit în sus', 'sim-up', () => this.simulator.setUp(true), () => this.simulator.setUp(false)),
     );
     for (const [id, label] of [['down', '↓ Ochi'], ['left', '← Cap'], ['right', 'Cap →']]) {
-      pad.append(mk(label, 'sim-extra', () => { this.simulator[id] = true; }, () => { this.simulator[id] = false; }));
+      pad.append(mk(label, 'sim-extra sim-' + id, () => { this.simulator[id] = true; }, () => { this.simulator[id] = false; }));
     }
   }
 
   _updateSimPad() {
-    const on = this.started && this.simMode && ['test', 'write', 'calibration', 'movements'].includes(this.mode);
+    const head = ['headCalibration', 'headAnswers'].includes(this.mode);
+    const on = this.started && this.simMode && (head || ['test', 'write', 'calibration', 'movements'].includes(this.mode));
     document.getElementById('sim-pad').hidden = !on;
     document.body.classList.toggle('sim-on', on);
     document.body.classList.toggle('sim-custom', on && this.settings.writeGesture === 'custom');
+    document.body.classList.toggle('sim-head', on && head);
   }
 }
 
@@ -606,5 +638,5 @@ function registerServiceWorker() {
 
 const app = new App();
 window.__comunicator = app; // pentru depanare din consolă
-app.show('start');
+app.show('answers');
 registerServiceWorker();

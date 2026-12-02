@@ -4,9 +4,15 @@ Tastatură de comunicare în română pentru o persoană care folosește mișcă
 Merge în browser, fără cont și fără server. Camera e analizată pe dispozitiv, iar datele
 (calibrare, setări, istoric) rămân doar pe dispozitiv.
 
+## Răspunsuri NU / DA
+
+La deschidere apar două răspunsuri fixe, **NU în stânga** și **DA în dreapta**. Însoțitorul pune o întrebare și atinge răspunsul când vede semnul convenit din degete. Poate aștepta oricât. Răspunsul ales rămâne evidențiat până la **Întrebare nouă**.
+
+Pentru răspuns independent, apasă **Activează răspunsul cu capul**. La prima folosire, măsoară pe rând poziția de mijloc, întoarcerea spre stânga persoanei și cea spre dreapta. Verifică ambele direcții în zona **Probă**. Apoi apasă **Deschide NU / DA**, pune întrebarea și atinge **Așteaptă răspunsul**. Din poziția de mijloc, capul spre stânga alege NU și capul spre dreapta alege DA. Lipsa unui gest lasă întrebarea deschisă. În **Reglaje și expresii** poți schimba durata fiecărei mișcări și sensibilitatea. Gesturile de scriere au propria calibrare.
+
 ## Scriere pe telefon
 
-Pentru o primă probă, deschide **Scriere cu însoțitor**. Telefonul afișează pe rând grupurile de litere în același loc. La semnul convenit, însoțitorul atinge grupul dorit și apoi litera. Acest mod poate fi folosit și fără cameră. După primele litere apar sugestii din expresiile personale și din dicționar. Din **Mesaj** se poate corecta textul sau se poate rosti cu vocea românească instalată. Mesajul în curs se păstrează pe telefon.
+Alege **Scrie un mesaj** și apoi **Scriere cu însoțitor**. Literele apar pe rând în același loc. Un singur semn alege litera afișată. După primele litere apar cuvinte întregi și au prioritate literele care continuă un cuvânt cunoscut. Însoțitorul poate trece imediat la următoarea opțiune sau deschide direct **Expresii**. Din **Mesaj** se poate corecta textul sau se poate rosti cu vocea românească instalată. Mesajul în curs se păstrează pe telefon.
 
 Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi apasă **PORNEȘTE**. Modul inițial folosește privirea în sus. Se calibrează poziția de repaus și privirea în sus. După calibrare, deschide tastatura. În timp ce persoana face gestul de alegere, opțiunea rămâne pe loc. Pentru următoarea selecție, privirea revine la repaus.
 
@@ -14,7 +20,7 @@ Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi ap
 
 - **Gesturi personalizate** permite atribuirea unei comenzi fiecărei mișcări. De exemplu, încercați privirea în sus pentru „Alege”, privirea în jos pentru „Următoarea opțiune” și opriți trecerea automată între opțiuni. Fiecare gest are propria durată.
 - La **Calibrare**, însoțitorul măsoară repausul și mișcarea când le vede. Poate încerca un gest în zona **Probă** și verifica ce comandă a recunoscut telefonul înainte de a scrie. Poziția telefonului trebuie să rămână cât mai constantă între calibrare și folosire.
-- **Litere și ordinea opțiunilor** permite schimbarea grupurilor, adăugarea de simboluri, mutarea expresiilor înaintea literelor, editarea dicționarului și alegerea comenzilor afișate.
+- **Litere și ordinea opțiunilor** permite păstrarea unei ordini fixe, alegerea modului pe grupuri, adăugarea de simboluri, mutarea expresiilor înaintea literelor și editarea dicționarului.
 - La **Cuvinte și expresii personale** introduceți câte o expresie pe rând, în ordinea dorită. La **Afișare, sunet și voce** puteți regla mărimea literelor, culorile și citirea opțiunilor. Pentru citire și rostirea mesajelor, aplicația folosește o voce românească locală.
 - Apăsați **Salvează** pentru a aplica modificările. **Valori inițiale de scriere** încarcă valorile implicite în formular. Expresiile personale și mesajul în curs se păstrează.
 
@@ -25,9 +31,8 @@ Pentru scriere independentă, alege gestul din **Reglaje și expresii**, apoi ap
    De acum înainte deschide aplicația de pe iconița **Comunicator**.
    Safari și aplicația de pe ecranul principal își păstrează datele separat, așa că fă calibrarea
    din aplicația deschisă de pe iconiță.
-3. Apasă **PORNEȘTE** și permite accesul la cameră. Butonul e necesar pentru că iPhone-ul nu lasă
-   o pagină să pornească sunetul, vocea și camera fără o atingere.
-4. La prima folosire cu camera, parcurgeți calibrarea gestului ales. Ecranul de test și recalibrarea rămân accesibile din meniul ☰.
+3. Ecranul NU / DA este disponibil imediat. Pentru controlul cu capul, apasă **Activează răspunsul cu capul** și permite accesul la cameră.
+4. Pentru scriere cu camera, alege **Scrie un mesaj**, apoi **PORNEȘTE**. La prima folosire, parcurge calibrarea gestului ales. Ecranul de test și recalibrarea sunt în meniul ☰.
 
 După prima deschidere, aplicația merge și fără internet.
 

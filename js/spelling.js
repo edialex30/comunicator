@@ -1,4 +1,4 @@
-// Ordinea grupurilor rămâne fixă. Sugestiile economisesc selecții fără să schimbe literele.
+// Aceeași ordine personalizată se folosește la scriere directă și la scriere pe grupuri.
 export const GROUPS = ['AEIOU', 'NRSTL', 'CMDPB', 'FGHVZ', 'ĂÂÎȘȚ', 'JQKWXY'];
 export const DEFAULT_PHRASES = ['Da', 'Nu', 'Mai așteaptă puțin', 'Vreau să spun ceva'];
 export const SECTIONS = { predictions: 'Sugestii', letters: 'Litere', phrases: 'Expresii', space: 'Spațiu', edit: 'Mesaj' };
@@ -31,6 +31,23 @@ export function completions(text, phrases, dictionary = COMMON) {
 const spaced = text => text && !/\s$/u.test(text) ? text + ' ' : text;
 const item = (action, label, value = label) => ({ action, label, value });
 
+function directLetters(text, phrases, settings) {
+  const letters = [...new Set(settings.groups.join(''))];
+  const prefix = text.match(wordAtEnd)?.[0];
+  if (!prefix || !settings.prioritizeLetters) return letters;
+  const key = fold(prefix);
+  const length = [...key].length;
+  const words = new Set([...settings.dictionary, ...phrases.flatMap(p => p.match(/[\p{L}\p{M}]+/gu) || [])]
+    .map(w => w.toLocaleUpperCase('ro').normalize('NFC')));
+  const counts = new Map();
+  for (const word of words) {
+    if (!fold(word).startsWith(key)) continue;
+    const next = [...word][length];
+    if (next) counts.set(next, (counts.get(next) || 0) + 1);
+  }
+  return letters.sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+}
+
 export class SpellingBoard {
   constructor(text, phrases, settings) {
     this.text = text;
@@ -42,10 +59,12 @@ export class SpellingBoard {
   home() {
     const s = this.settings;
     const words = s.predictions ? completions(this.text, this.phrases, s.dictionary).slice(0, s.predictions) : [];
-    this.page = 'Grupuri de litere';
+    const grouped = s.letterMode === 'groups';
+    this.page = grouped ? 'Grupuri de litere' : 'Alege litera';
     const sections = {
       predictions: words.map(w => item('complete', w)),
-      letters: s.groups.map(g => item('group', [...g].join(' '), g)),
+      letters: grouped ? s.groups.map(g => item('group', [...g].join(' '), g))
+        : directLetters(this.text, this.phrases, s).map(c => item('letter', c)),
       phrases: s.showPhrases && this.phrases.length ? [item('phrases', 'Expresii', 0)] : [],
       space: s.allowSpace && this.text && spaced(this.text) !== this.text ? [item('space', 'Spațiu')] : [],
       edit: this.text && (s.allowSpeak || s.allowDelete || s.allowClear) ? [item('edit', 'Mesaj')] : [],

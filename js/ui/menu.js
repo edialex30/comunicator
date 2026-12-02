@@ -20,6 +20,7 @@ export class Menu {
 
   open() {
     const a = this.app;
+    const head = ['headCalibration', 'headAnswers'].includes(a.mode);
     if (a.starting) return;
     const item = (label, fn, cls = '') =>
       h(
@@ -38,12 +39,18 @@ export class Menu {
         'div',
         { class: 'menu-panel', role: 'dialog', 'aria-label': 'Meniu însoțitor' },
         h('div', { class: 'menu-title' }, 'Meniu însoțitor'),
+        item('Răspunsuri NU / DA · semn din degete', () => a.startAssisted('answers')),
+        item('Răspunsuri NU / DA · cu capul', () => {
+          if (a.started) return a.show(a.headDestination());
+          a.show('answers');
+          return a.start({ target: 'answers' });
+        }),
         a.started ? item(a.simMode ? 'Tastatură în simulare' : 'Scrie cu camera', () => a.show(a.writingDestination())) : null,
         item('Scriere cu însoțitor', () => a.startAssisted()),
         item('Reglaje și expresii', () => a.openWritingSettings()),
         !a.started && a.mode !== 'start' ? item('Înapoi la pornire', () => a.show('start')) : null,
         a.started ? item('Ecran de test', () => a.show('test')) : null,
-        a.started ? item('Calibrare', () => a.show('calibration')) : null,
+        a.started ? item(head ? 'Calibrare NU / DA' : 'Calibrare', () => a.show(head ? 'headCalibration' : 'calibration')) : null,
         a.started ? item(a.paused ? 'Reia (scoate din pauză)' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
         item(a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!a.simMode)),
         canFullscreen() ? item('Ecran complet', () => a.toggleFullscreen()) : null,
