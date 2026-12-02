@@ -3,7 +3,7 @@
 // - MediaPipe și modelul feței (mari, nu se schimbă): direct din memorie.
 // O versiune nouă se folosește la următoarea deschidere, niciodată în timp ce el scrie.
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const SHELL = `comunicator-shell-${VERSION}`;
 const ASSETS = 'comunicator-assets-mediapipe-1.2.3';
 
@@ -19,6 +19,7 @@ const SHELL_FILES = [
   'js/movements.js',
   'js/screens/movements.js',
   'js/screens/answers.js',
+  'js/screens/phrase-board.js',
   'js/screens/head-calibration.js',
   'js/screens/writing-settings.js',
   'js/log.js',

@@ -23,7 +23,8 @@ import { createWritingScreen } from './screens/writing.js';
 import { createWritingSettings } from './screens/writing-settings.js';
 import { createMovementsScreen } from './screens/movements.js';
 import { createAnswersScreen } from './screens/answers.js';
-import { createGuidedCalibration, createHeadSetup } from './screens/head-calibration.js';
+import { createGuidedCalibration, createHeadSetup, HEAD_FEATURES } from './screens/head-calibration.js';
+import { createPhraseScreen } from './screens/phrase-board.js';
 import { activeMovements, validHeadPair, writingControls } from './movements.js';
 
 // Înainte de orice altceva: nicio cerere nu are voie să plece de pe dispozitiv.
@@ -163,8 +164,8 @@ class App {
     return store.save(this.simMode ? 'headPairSim' : 'headPair', pair);
   }
 
-  headDestination() {
-    return validHeadPair(this.headPair()) ? 'headAnswers' : 'headCalibration';
+  headFeature(screen = this.mode) {
+    return HEAD_FEATURES.find(f => [f.setup, f.active, f.calibration].includes(screen));
   }
 
   saveMotionSamples() {
@@ -281,8 +282,9 @@ class App {
       this.applyConfig();
       this.started = true;
       this._updateSimPad();
-      if (target === 'headAnswers' || target === 'headCalibration') {
-        this.show(target === 'headCalibration' ? target : this.headDestination());
+      const head = this.headFeature(target);
+      if (head) {
+        this.show(target === head.calibration || !validHeadPair(this.headPair()) ? head.calibration : head.active);
         return;
       }
       if (this.settings.writeGesture === 'headEyes') {
@@ -304,14 +306,14 @@ class App {
   }
 
   setSimulation(on) {
-    const head = ['headSetup', 'headAnswers', 'headCalibration'].includes(this.mode);
+    const head = this.headFeature();
     this.simulator.release();
     this.settings.simulation = !!on;
     this.saveSettings();
     this.started = false;
     this._updateSimPad();
-    this.show(head ? 'headSetup' : 'start');
-    return this.start({ simulation: !!on, target: head ? 'headAnswers' : 'write' });
+    this.show(head?.setup || 'start');
+    return this.start({ simulation: !!on, target: head?.active || 'write' });
   }
 
   _wirePipeline() {
@@ -351,7 +353,7 @@ class App {
   // ---------- gesturi
   _onGesture(type, d) {
     try {
-      if (['calibration', 'headSetup', 'headCalibration', 'headAnswers'].includes(this.mode) || !this.started) return;
+      if (!this.started || this.mode === 'calibration' || this.headFeature()) return;
       if (this.menu.isOpen || document.hidden || ['movements', 'writingCalibration', 'writingSettings'].includes(this.mode)) return;
       if (this.mode === 'write') {
         this.current?.onGesture?.(type, d);
@@ -448,15 +450,17 @@ class App {
   // ---------- ecrane
   openFeature(name) {
     if (this.starting) return;
-    if (name !== 'headSetup') return this.openWithoutCamera(name);
+    const head = this.headFeature(name);
+    if (!head) return this.openWithoutCamera(name);
     this.setPaused(false, 'însoțitor');
     this.simulator.release();
-    this.show(this.started && validHeadPair(this.headPair()) ? 'headAnswers' : 'headSetup');
+    this.show(this.started && validHeadPair(this.headPair()) ? head.active : head.setup);
   }
 
-  openWritingSettings() {
+  openWritingSettings(editPhrases = false) {
     if (this.starting || this.mode === 'writingSettings') return;
     this.writingReturn = this.mode;
+    this.editPhrases = editPhrases;
     this.show('writingSettings');
   }
 
@@ -497,11 +501,13 @@ class App {
     }
     document.body.dataset.screen = name;
     try {
+      const head = this.headFeature(name);
       let scr;
       if (name === 'home') scr = createHomeScreen(this);
-      else if (name === 'headSetup') scr = createHeadSetup(this);
+      else if (head?.setup === name) scr = createHeadSetup(this, head);
       else if (name === 'headAnswers') scr = createAnswersScreen(this);
-      else if (name === 'headCalibration' || name === 'writingCalibration') scr = createGuidedCalibration(this, name === 'writingCalibration');
+      else if (name === 'phraseBoard') scr = createPhraseScreen(this);
+      else if (head?.calibration === name || name === 'writingCalibration') scr = createGuidedCalibration(this, name === 'writingCalibration');
       else if (name === 'calibration') scr = createCalibrationScreen(this);
       else if (name === 'movements') scr = createMovementsScreen(this);
       else if (name === 'test') scr = createTestScreen(this);
@@ -573,7 +579,7 @@ class App {
           return;
         }
         const motion = { ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-        if (motion && (['custom', 'headEyes'].includes(this.settings.writeGesture) || ['headCalibration', 'headAnswers'].includes(this.mode))) {
+        if (motion && (['custom', 'headEyes'].includes(this.settings.writeGesture) || this.headFeature())) {
           e.preventDefault();
           this.simulator[motion] = true;
           return;
@@ -588,7 +594,7 @@ class App {
         return;
       }
       if (e.repeat) return;
-      if ((e.key === 'r' || e.key === 'R') && this.started) this.show(['headAnswers', 'headCalibration'].includes(this.mode) ? 'headCalibration' : 'calibration');
+      if ((e.key === 'r' || e.key === 'R') && this.started) this.show(this.headFeature()?.calibration || 'calibration');
       else if ((e.key === 't' || e.key === 'T') && this.started) this.show('test');
       else if (e.key === 'Escape') {
         if (this.menu.isOpen) this.menu.close();
@@ -646,7 +652,8 @@ class App {
   }
 
   _updateSimPad() {
-    const head = ['headCalibration', 'headAnswers'].includes(this.mode);
+    const feature = this.headFeature();
+    const head = !!feature && this.mode !== feature.setup;
     const on = this.started && this.simMode && (head || ['test', 'write', 'calibration', 'writingCalibration', 'movements'].includes(this.mode));
     document.getElementById('sim-pad').hidden = !on;
     document.body.classList.toggle('sim-on', on);

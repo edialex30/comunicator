@@ -70,9 +70,9 @@ export function createWritingSettings(app) {
   form.append(
     h('h1', {}, 'Reglaje și expresii'),
     check('headSpeakGuidance', 'Rostește instrucțiunile de calibrare pentru cap și privire'),
-    section('DA/NU din cap',
-      numeric('headLeftMs', 'Cap spre stânga · NU · durată (ms)', 100, 10000, 10),
-      numeric('headRightMs', 'Cap spre dreapta · DA · durată (ms)', 100, 10000, 10),
+    section('Capul stânga/dreapta · DA/NU și expresii',
+      numeric('headLeftMs', 'Cap spre stânga · durată (ms)', 100, 10000, 10),
+      numeric('headRightMs', 'Cap spre dreapta · durată (ms)', 100, 10000, 10),
       numeric('headTriggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
       numeric('headReleasePct', 'Prag de revenire la mijloc (%)', 1, 100)),
     field('writeGesture', 'Controlul tastaturii', 'select', { headEyes: 'Cap și privire', gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
@@ -92,7 +92,8 @@ export function createWritingSettings(app) {
       check('allowSpace', 'Spațiu'), check('allowDelete', 'Șterge o literă'), check('allowClear', 'Mesaj nou'), check('allowSpeak', 'Rostește mesajul'),
       check('pauseByBlink', 'Clipit lung pentru pauză în modul de clipit')),
     section('Cuvinte și expresii personale', check('showPhrases', 'Afișează lista de expresii pe tastatură'),
-      label('Câte un cuvânt sau o expresie pe rând, în ordinea dorită', phrases)),
+      label('Câte un cuvânt sau o expresie pe rând, în ordinea dorită', phrases),
+      numeric('phrasePageSize', 'Număr maxim de opțiuni pe ecran în cele două coloane', 2, 8)),
     section('Afișare, sunet și voce',
       numeric('fontPercent', 'Mărimea literelor și a mesajului (%)', 60, 200),
       field('focusColor', 'Culoarea opțiunii', 'color'), field('focusInk', 'Culoarea textului opțiunii', 'color'),
@@ -175,5 +176,11 @@ export function createWritingSettings(app) {
   fillVoices();
   fill(app.settings);
   app.speech.ready.then(() => { if (form.isConnected) fillVoices(); });
-  return { el: form, onEscape: finish };
+  return { el: form, onEscape: finish, mount() {
+    if (app.editPhrases) {
+      phrases.closest('details').open = true;
+      phrases.focus();
+      requestAnimationFrame(() => { if (form.isConnected) phrases.scrollIntoView({ block: 'center' }); });
+    }
+  } };
 }

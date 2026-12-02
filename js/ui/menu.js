@@ -1,10 +1,11 @@
 // Meniul însoțitorului (se deschide cu butonul ☰ din colț).
 
 import { h, canFullscreen } from './dom.js';
+import { HEAD_FEATURES } from '../screens/head-calibration.js';
 
 export function featureButtons(app) {
   const features = [
-    ['headSetup', 'DA/NU din cap'],
+    ...HEAD_FEATURES.map(f => [f.setup, f.label]),
     ['start', 'Scrie un mesaj'],
   ];
   return features.map(([screen, label]) => h('button', { type: 'button', class: 'btn menu-item',
@@ -29,7 +30,7 @@ export class Menu {
 
   open() {
     const a = this.app;
-    const head = ['headSetup', 'headCalibration', 'headAnswers'].includes(a.mode);
+    const head = a.headFeature();
     if (a.starting) return;
     const item = (label, fn, cls = '') =>
       h(
@@ -52,7 +53,7 @@ export class Menu {
         h('details', { class: 'menu-settings' }, h('summary', {}, 'Pentru însoțitor'),
           item('Reglaje și expresii', () => a.openWritingSettings()),
           a.started ? item('Ecran de test', () => a.show('test')) : null,
-          a.started ? item(head ? 'Calibrează' : 'Calibrare', () => a.show(head ? 'headCalibration' : 'calibration')) : null,
+          a.started ? item(head ? 'Calibrează' : 'Calibrare', () => a.show(head?.calibration || 'calibration')) : null,
           a.started ? item(a.paused ? 'Reia' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
           !['home', 'writingSettings'].includes(a.mode) ?
             item(a.started && a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!(a.started && a.simMode))) : null,

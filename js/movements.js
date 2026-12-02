@@ -47,9 +47,9 @@ export function writingControls(settings) {
   return { ...settings, autoScan: settings.autoScan || !canNavigate };
 }
 
-export function headAnswerSettings(settings) {
+export function headAnswerSettings(settings, left = 'NU', right = 'DA') {
   return {
-    bindings: { up: 'off', down: 'off', blink: 'off', left: 'NU', right: 'DA' },
+    bindings: { up: 'off', down: 'off', blink: 'off', left, right },
     holdMs: { left: settings.headLeftMs, right: settings.headRightMs },
     triggerPct: settings.headTriggerPct, releasePct: settings.headReleasePct,
   };

@@ -12,9 +12,15 @@ Alege **DA/NU din cap** și apasă **Calibrează**. Ține telefonul în poziția
 2. Întoarce capul spre stânga.
 3. Întoarce capul spre dreapta.
 
-Inelul arată progresul. Telefonul așteaptă fiecare mișcare și deschide automat răspunsurile când a măsurat ambele direcții. Instrucțiunile se pot auzi dacă telefonul are o voce românească locală. În **Pentru însoțitor → Reglaje și expresii → DA/NU din cap** poți regla vocea de ghidare, duratele gesturilor pentru răspuns și sensibilitatea.
+Inelul arată progresul. Telefonul așteaptă fiecare mișcare și deschide automat răspunsurile când a măsurat ambele direcții. Instrucțiunile se pot auzi dacă telefonul are o voce românească locală. În **Pentru însoțitor → Reglaje și expresii** poți regla vocea de ghidare. În **Capul stânga/dreapta · DA/NU și expresii** poți regla duratele gesturilor și sensibilitatea.
 
 Pune o întrebare și apasă **Așteaptă răspunsul**. Din poziția de mijloc, capul spre stânga alege **NU**, iar spre dreapta **DA**. Răspunsul ales rămâne evidențiat până la **Întrebare nouă**. Calibrarea salvată pe telefon poate fi refolosită.
+
+## Expresii în două coloane
+
+Alege **☰ Funcții → Expresii în două coloane**. Poți folosi calibrarea de la **DA/NU din cap**. Întoarce capul spre partea care conține expresia dorită și revino la mijloc. Expresiile din acea parte se împart din nou în două. Când alegi o coloană cu o singură expresie, telefonul o afișează și o rostește cu vocea românească locală. Apoi, stânga deschide din nou lista și dreapta repetă expresia.
+
+**Editează expresiile** deschide lista personală folosită și la scriere. Pune fiecare expresie pe un rând. Poți regla câte opțiuni încap pe o pagină. Pentru liste mai lungi, alege **Alte expresii** cu capul.
 
 ## Scriere pe telefon
 

@@ -177,8 +177,22 @@ p { margin: 0.4em 0; }
 .answered .answer-option:not(.chosen) { opacity: .48; }
 .answers > .btn, .answers > .start-status { margin-top: 16px; }
 .answer-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto; }
-body:is([data-screen="home"], [data-screen="headSetup"], [data-screen="start"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
-body:is([data-screen="headAnswers"], [data-screen="headCalibration"], [data-screen="writingCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
+body:is([data-screen="home"], [data-screen="headSetup"], [data-screen="phraseSetup"], [data-screen="start"]) #indicator > :not(.ind-menu):not(.ind-pause) { display: none; }
+body:is([data-screen="headAnswers"], [data-screen="phraseBoard"], [data-screen="phraseCalibration"], [data-screen="headCalibration"], [data-screen="writingCalibration"]) #indicator :is(.ind-eye, .ind-bar) { display: none; }
+
+.phrase-board { max-width: 860px; margin: 0 auto; }
+.phrase-board h1 { font-size: clamp(24px, 6vw, 36px); }
+.phrase-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 2vw, 18px); }
+.phrase-column { padding: clamp(8px, 2vw, 20px); border: 2px solid #939ca8; border-radius: 16px; background: var(--panel); }
+.phrase-column.empty { visibility: hidden; }
+.phrase-column h2 { margin: 0; color: var(--muted); font-size: clamp(17px, 4vw, 24px); }
+.phrase-column:nth-child(2) h2 { text-align: right; }
+.phrase-column ul { padding: 0; margin: 4px 0 0; list-style: none; }
+.phrase-column li { padding: 0.6em 0; font-size: calc(clamp(20px, 5.2vw, 34px) * var(--phrase-scale)); font-weight: 650; line-height: 1.18; overflow-wrap: anywhere; }
+.phrase-column li + li { border-top: 1px solid var(--line); }
+.phrase-column .phrase-command { color: var(--info); }
+.phrase-hint { color: var(--muted); margin: 12px 0; }
+.phrase-result { padding: 0.55em; margin: 10px 0; border-radius: 12px; color: var(--phrase-ink); background: var(--phrase-focus); font-size: calc(clamp(28px, 8vw, 54px) * var(--phrase-scale)); font-weight: 750; line-height: 1.12; overflow-wrap: anywhere; }
 
 /* ---------- indicatorul permanent */
 #indicator {
