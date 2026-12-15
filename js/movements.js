@@ -4,6 +4,7 @@ export const MOVEMENTS = {
   up: 'Privire în sus', down: 'Privire în jos', left: 'Cap spre stânga',
   right: 'Cap spre dreapta', blink: 'Închidere a ochilor',
 };
+export const FOUR_MOVEMENTS = Object.freeze({ left: 'previous', right: 'next', up: 'choose', down: 'edit', blink: 'off' });
 export const ACTIONS = {
   off: 'Oprit', choose: 'Alege', next: 'Următoarea opțiune', previous: 'Opțiunea precedentă',
   home: 'Înapoi la tastatură', delete: 'Șterge o literă', space: 'Spațiu', speak: 'Rostește mesajul',
@@ -41,7 +42,8 @@ export function trainMovement(id, resting, moving) {
 
 export const activeMovements = settings => Object.keys(MOVEMENTS).filter(id => settings.bindings[id] !== 'off');
 
-export function writingControls(settings) {
+export function writingControls(settings, simple = false) {
+  if (simple) return { ...settings, writeGesture: 'headEyes', bindings: FOUR_MOVEMENTS, autoScan: false };
   if (settings.writeGesture === 'headEyes') return { ...settings, bindings: settings.headEyeBindings, autoScan: settings.headEyeAutoScan };
   const canNavigate = settings.writeGesture === 'custom' && Object.values(settings.bindings).some(cmd => ['next', 'previous'].includes(cmd));
   return { ...settings, autoScan: settings.autoScan || !canNavigate };
@@ -151,12 +153,21 @@ export class MovementInput {
   reset() {
     this.ready = false;
     this.held = null;
+    this.neutralSince = null;
     this.last = -Infinity;
   }
+  get progress() {
+    return this.held ? (this.last - this.since) / this.settings.holdMs[this.held] : 0;
+  }
   update(frame) {
-    if (!frame.face || !frame.values || frame.t - this.last > 400) this.reset();
+    if (!frame.face || !frame.values || !Number.isFinite(frame.t) || frame.t <= this.last ||
+        (this.settings.ignoreClosed && frame.values.bs >= .75)) {
+      this.reset();
+      return;
+    }
+    if (frame.t - this.last > 400) this.reset();
     this.last = frame.t;
-    if (!frame.face || !frame.values || !this.ids.length) return;
+    if (!this.ids.length) return;
     const levels = this.ids.map(id => {
       const { key, base, span } = this.samples[id];
       return Number.isFinite(frame.values[key]) ? (frame.values[key] - base) / span : NaN;
@@ -164,9 +175,11 @@ export class MovementInput {
     if (!levels.every(Number.isFinite)) { this.reset(); return; }
     if (levels.every(level => level < this.settings.releasePct / 100)) {
       this.held = null;
-      this.ready = true;
+      this.neutralSince ??= frame.t;
+      if (frame.t - this.neutralSince >= (this.settings.neutralMs || 0)) this.ready = true;
       return;
     }
+    this.neutralSince = null;
     if (!this.ready) return;
     const above = this.ids.filter((id, i) => levels[i] >= this.settings.triggerPct / 100);
     if (above.length > 1 || (this.held && above.length && above[0] !== this.held)) {

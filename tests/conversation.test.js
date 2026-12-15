@@ -42,6 +42,9 @@ test('alegerea scurtă așteaptă centrul, comanda lungă se emite o singură da
   assert.deepEqual(run(0, 4), []);
   run(-.2, 6); t += 700;
   assert.deepEqual(run(0, 4), []);
+  run(.2, 6);
+  assert.equal(input.update({ t: NaN, face: true, values: { nose: .2 } }), undefined);
+  assert.deepEqual(run(0, 4), []);
 });
 
 test('cronometrarea exclude simularea, repetările și textul, o corectare înlocuiește proba', () => {

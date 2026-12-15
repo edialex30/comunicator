@@ -1,4 +1,4 @@
-import { h } from '../ui/dom.js';
+import { h, showHold } from '../ui/dom.js';
 import { MovementInput, headAnswerSettings } from '../movements.js';
 import { vocabulary } from './writing-settings.js';
 
@@ -77,9 +77,13 @@ export function createPhraseScreen(app) {
     columns.hidden = reset.hidden = !board.phrases.length;
   }
   function updateHint(visible) {
+    showHold(lists[0].parentElement, input.held === 'left' ? input.progress : 0);
+    showHold(lists[1].parentElement, input.held === 'right' ? input.progress : 0);
     const message = !board.phrases.length ? 'Adaugă cel puțin o expresie pentru a începe.'
       : app.paused ? 'Pauză.' : !visible ? 'Aștept să văd fața.'
-      : !input.ready ? 'Revino cu fața spre ecran.' : 'Întoarce capul spre coloana dorită.';
+      : !input.ready ? 'Revino cu fața spre ecran.'
+      : board.choices.length === 1 && input.held !== 'left' ? 'Întoarce capul spre stânga.'
+      : input.held ? 'Menține poziția pentru a confirma.' : 'Întoarce capul spre coloana dorită.';
     if (hint.textContent !== message) hint.textContent = message;
   }
   function interrupt() {

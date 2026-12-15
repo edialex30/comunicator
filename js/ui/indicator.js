@@ -15,9 +15,11 @@ export class Indicator {
     this.bar = h('div', { class: 'ind-bar', title: 'Ochi închiși: semnul alb = selecție, semnul albastru = pauză' }, this.fill, this.mk1, this.mk2);
     this.pause = h('span', { class: 'ind-badge ind-pause', hidden: true }, 'PAUZĂ');
     this.sim = h('span', { class: 'ind-badge ind-sim', hidden: true }, 'SIMULARE');
+    this.homeBtn = h('button', { type: 'button', class: 'ind-home', onclick: () => app.openFeature('home') }, '← Acasă');
     this.menuBtn = h('button', { class: 'ind-menu', 'aria-label': 'Meniu de funcții', 'aria-expanded': 'false',
       'aria-haspopup': 'dialog', onclick: () => app.menu.toggle() }, '☰ ', h('span', {}, 'Funcții'));
-    root.append(this.faceDot, this.eye, this.bar, this.pause, this.sim, this.menuBtn);
+    root.append(this.homeBtn, this.faceDot, this.eye, this.bar, this.pause, this.sim, this.menuBtn);
+    this.setCameraOff();
   }
 
   update(f) {
@@ -54,12 +56,16 @@ export class Indicator {
     this.pause.hidden = !paused;
   }
 
-  setSim(on) {
-    this.sim.hidden = !on;
-    this.root.classList.toggle('is-sim', !!on);
+  setCapture(simulation) {
+    this.root.classList.remove('idle');
+    this.sim.hidden = !simulation;
+    this.root.classList.toggle('is-sim', !!simulation);
   }
 
   setCameraOff() {
+    this.root.classList.add('idle');
+    this.root.classList.remove('is-sim');
+    this.sim.hidden = true;
     this.faceDot.className = 'ind-face off';
     this.fill.style.transform = 'scaleX(0)';
   }

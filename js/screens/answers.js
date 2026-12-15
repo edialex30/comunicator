@@ -1,4 +1,4 @@
-import { h } from '../ui/dom.js';
+import { h, showHold } from '../ui/dom.js';
 import { MovementInput, headAnswerSettings } from '../movements.js';
 
 export function createAnswersScreen(app) {
@@ -16,7 +16,7 @@ export function createAnswersScreen(app) {
     if (app.paused) return;
     input.reset();
     answer = '';
-    waiting = true;
+    waiting = !waiting;
     draw();
   } });
   const calibrate = h('button', { class: 'btn btn-ghost', onclick: () => app.show('headCalibration') }, 'Calibrează');
@@ -36,14 +36,24 @@ export function createAnswersScreen(app) {
     }
     draw();
   }
+  function feedback(visible) {
+    showHold(no, input.held === 'left' ? input.progress : 0);
+    showHold(yes, input.held === 'right' ? input.progress : 0);
+    const text = answer ? 'Răspuns ales · ' + answer : app.paused ? 'Pauză'
+      : !waiting ? 'Pune întrebarea, apoi apasă „Așteaptă răspunsul”.'
+      : !visible ? 'Aștept să văd fața.'
+      : !input.ready ? 'Revino cu fața spre ecran.'
+      : input.held ? 'Menține poziția pentru a confirma.'
+      : 'Întoarce capul spre răspunsul dorit.';
+    if (prompt.textContent !== text) prompt.textContent = text;
+  }
   function draw() {
     no.classList.toggle('chosen', answer === 'NU');
     yes.classList.toggle('chosen', answer === 'DA');
     el.classList.toggle('answered', !!answer);
-    prompt.textContent = answer ? 'Răspuns ales · ' + answer : app.paused ? 'Pauză'
-      : waiting ? 'Întoarce capul spre răspunsul dorit.' : 'Pune întrebarea, apoi apasă „Așteaptă răspunsul”.';
-    next.textContent = answer ? 'Întrebare nouă' : 'Așteaptă răspunsul';
-    next.hidden = waiting;
+    feedback(false);
+    next.textContent = answer ? 'Întrebare nouă' : waiting ? 'Anulează așteptarea' : 'Așteaptă răspunsul';
+    next.classList.toggle('btn-primary', !waiting);
     next.disabled = calibrate.disabled = app.paused;
   }
   function reset() { input.reset(); draw(); }
@@ -55,6 +65,7 @@ export function createAnswersScreen(app) {
       if (!waiting || app.paused || app.menu.isOpen || document.hidden) return;
       const value = input.update(f);
       if (value) select(value);
+      else feedback(f.face);
     },
     unmount() { document.removeEventListener('visibilitychange', reset); },
   };

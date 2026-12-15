@@ -1,6 +1,6 @@
-import { h } from '../ui/dom.js';
+import { h, showHold } from '../ui/dom.js';
 import { showToast } from '../ui/toast.js';
-import { load, save } from '../store.js';
+import { readDraft, saveDraft } from '../store.js';
 import { SpellingBoard, PersonalMessageBoard } from '../spelling.js';
 import { MOVEMENTS, ACTIONS, activeMovements, MovementInput, writingControls } from '../movements.js';
 import { vocabulary } from './writing-settings.js';
@@ -12,8 +12,7 @@ export function createWritingScreen(app) {
   const ideas = app.writingKind === 'idea';
   const personal = app.writingKind === 'personal';
   const draftKey = (personal ? 'personalDraft' : ideas ? 'ideaDraft' : 'draft') + (app.simMode ? 'Sim' : '');
-  const saved = replying ? replying.draft : load(draftKey, '');
-  const draft = typeof saved === 'string' ? saved : '';
+  const { text: draft, temporary } = replying ? { text: replying.draft } : readDraft(draftKey);
   const s = { ...writingControls(app.settings), returnToReplies: !!replying };
   const phrases = vocabulary(s);
   const suggestions = [...phrases, ...(s.questionLibrary ?? QUESTIONS).flatMap(q => q.replies)];
@@ -22,7 +21,10 @@ export function createWritingScreen(app) {
   const kind = personal ? 'personal' : ideas ? 'idea' : 'free';
   let trial = replying ? replying.trial : !board.waiting && !board.text ? beginMeasure(app, kind) : null;
   const custom = ['custom', 'headEyes'].includes(s.writeGesture) ? new MovementInput(s, app.writingSamples()) : null;
-  const instructions = custom ? activeMovements(s).map(id => MOVEMENTS[id] + ' → ' + ACTIONS[s.bindings[id]]).join(' · ') : '';
+  const directions = { left: '←', right: '→', up: '↑', down: '↓', blink: '◉' };
+  const instructions = h('div', { class: 'write-gestures', hidden: true },
+    custom && Object.keys(directions).filter(id => s.bindings[id] !== 'off').map(id =>
+      h('span', {}, h('b', { role: 'img', 'aria-label': MOVEMENTS[id] }, directions[id]), ACTIONS[s.bindings[id]])));
   const gaze = app.settings.writeGesture === 'gaze';
   const chooseGesture = custom ? activeMovements(s).filter(id => s.bindings[id] === 'choose').map(id => MOVEMENTS[id]).join(' sau ')
     : gaze ? 'Privire în sus' : 'Închidere a ochilor';
@@ -37,8 +39,11 @@ export function createWritingScreen(app) {
   const card = h('div', { class: 'write-card' }, page, focus);
   const pause = h('button', { class: 'btn btn-ghost', onclick: () => app.togglePauseManual() });
   const setup = h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii');
+  const unsaved = h('p', { class: 'warn-item', role: 'status', hidden: !temporary },
+    'Ciorna nu s-a salvat pe dispozitiv. Modificările se pierd dacă închizi sau reîncarci pagina.');
   const el = h('section', { class: 'screen writer' },
-    h('h1', {}, replying ? replying.question : personal ? 'Spun ce gândesc' : ideas ? 'Pornesc de la o idee' : 'Mesajul meu'), message, card, next, hint, h('div', { class: 'row' }, pause, setup));
+    h('h1', {}, replying ? replying.question : personal ? 'Spun ce gândesc' : ideas ? 'Pornesc de la o idee' : 'Mesajul meu'),
+    message, card, next, hint, instructions, unsaved, h('div', { class: 'row' }, pause, setup));
   el.style.setProperty('--write-scale', s.fontPercent / 100);
   card.style.backgroundColor = s.focusColor;
   card.style.color = s.focusInk;
@@ -59,6 +64,7 @@ export function createWritingScreen(app) {
   function resetInput() {
     armed = false;
     held = false;
+    showHold(card, 0);
     resetTime();
   }
 
@@ -92,10 +98,11 @@ export function createWritingScreen(app) {
     else if (!calibrated) text = 'Deschide Calibrare din meniu pentru gesturile alese.';
     else if (!live()) text = 'Aștept să văd fața.';
     else if (custom && !custom.ready) text = 'Revino la mijloc pentru următorul gest.';
+    else if (custom?.held && (!board.waiting || s.bindings[custom.held] === 'choose')) text = 'Menține poziția · ' + ACTIONS[s.bindings[custom.held]];
     else if (board.waiting) text = chooseGesture + ' pentru a începe.';
-    else if (custom?.held) text = 'Menține poziția · ' + ACTIONS[s.bindings[custom.held]];
-    else if (custom) text = instructions;
+    else if (custom) text = '';
     else text = gaze ? 'Privește în sus pentru a alege, apoi revino la mijloc.' : 'Ține ochii închiși scurt pentru a alege.';
+    instructions.hidden = !!text;
     if (hint.textContent !== text) hint.textContent = text;
   }
 
@@ -113,8 +120,8 @@ export function createWritingScreen(app) {
     if (action === 'wait') trial = null;
     if (board.text !== before) {
       if (replying) replying.draft = board.text;
-      else if (!save(draftKey, board.text)) showToast('Mesajul poate fi păstrat doar până închizi aplicația.');
-      if (!replying) {
+      else {
+        unsaved.hidden = saveDraft(draftKey, board.text);
         if (action === 'clear' || (!trial && !board.text)) trial = beginMeasure(app, kind);
         else reviseMeasure(trial);
       }
@@ -185,6 +192,8 @@ export function createWritingScreen(app) {
       if (custom) {
         if (!calibrated || app.menu.isOpen || document.hidden) { custom.reset(); resetInput(); return; }
         const command = custom.update(f);
+        const supported = !board.waiting || s.bindings[custom.held] === 'choose';
+        showHold(card, !app.paused && supported ? custom.progress : 0);
         if (command && (!app.paused || command === 'pause')) act(command);
         if (!armed && custom.ready) resetTime();
         armed = custom.ready;

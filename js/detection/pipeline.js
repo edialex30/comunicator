@@ -1,10 +1,5 @@
-// Leagă camera, MediaPipe, procesarea semnalului și gesturile.
-// Se repară singur: repornește camera sau detecția dacă se opresc, fără să reîncarce pagina
-// (o reîncărcare ar pierde permisiunea de sunet și voce, care cere o apăsare).
-
-import { blendshapeMap, extractFeatures } from './features.js';
-import { SignalProcessor } from './signal.js';
-import { GestureRecognizer } from './gestures.js';
+// Camera și MediaPipe livrează valori pentru cele patru direcții.
+import { blendshapeMap, extractFeatures, combineEyes } from './features.js';
 import { logError } from '../log.js';
 
 const abs = p => new URL(p, document.baseURI).href;
@@ -24,19 +19,15 @@ function cameraError(e) {
 }
 
 export class Pipeline {
-  constructor({ video, calibration, gestureConfig, settings }) {
+  constructor({ video, settings }) {
     this.video = video;
     this.listeners = new Map();
-    this.signal = new SignalProcessor(calibration, { eyeMode: settings.eyeMode, adaptive: settings.adaptiveBaseline });
-    this.gestures = new GestureRecognizer(gestureConfig, (type, d) => this.emit(type, d));
     this.targetFps = settings.targetFps || 20;
     this.delegatePref = settings.delegate || 'auto';
     this.cameraId = settings.cameraId || '';
     this.camera = { state: 'off', error: null, label: '', width: 0, height: 0 };
     this.detector = { state: 'off', delegate: null, error: null, inferMs: 0 };
     this.fps = 0;
-    this.light = null;
-    this.sim = null;
     this.stream = null;
     this.landmarker = null;
     this.fileset = null;
@@ -58,12 +49,7 @@ export class Pipeline {
     this._fpsCount = 0;
     this._fpsT0 = performance.now();
     this._stableSince = performance.now();
-    this._lightCanvas = document.createElement('canvas');
-    this._lightCanvas.width = 64;
-    this._lightCanvas.height = 48;
-    this._lightCtx = this._lightCanvas.getContext('2d', { willReadFrequently: true });
     this._watch = setInterval(() => this._watchdog(), 500);
-    this._lightTimer = setInterval(() => this._measureLight(), 700);
     this._onVis = () => {
       if (document.visibilityState === 'visible') this._resume();
     };
@@ -90,26 +76,11 @@ export class Pipeline {
   }
 
   // ---------- configurare
-  setCalibration(cal) {
-    this.signal.setCalibration(cal);
-  }
-
-  setGestureConfig(cfg) {
-    this.gestures.setConfig(cfg);
-  }
-
-  setOptions({ eyeMode, adaptive, targetFps } = {}) {
-    this.signal.setOptions({ eyeMode, adaptive });
-    if (targetFps) this.targetFps = targetFps;
-  }
-
   get status() {
     return {
       camera: { ...this.camera },
       detector: { ...this.detector },
       fps: this.fps,
-      light: this.light,
-      sim: !!this.sim,
       restarts: this.restarts,
       lastFaceAt: this.lastFaceAt,
     };
@@ -149,6 +120,7 @@ export class Pipeline {
         } catch {
           // pe unele telefoane pornește abia la primul cadru; paznicul reîncearcă
         }
+        if (this.destroyed) return false;
         const track = stream.getVideoTracks()[0];
         const s = track && track.getSettings ? track.getSettings() : {};
         track?.addEventListener('ended', () => this._restartCamera('camera s-a oprit'));
@@ -167,6 +139,7 @@ export class Pipeline {
         this._schedule(true);
         return true;
       } catch (e) {
+        if (this.destroyed) return false;
         lastErr = e;
         const code = cameraError(e).code;
         if (code === 'denied') break;
@@ -213,7 +186,7 @@ export class Pipeline {
   }
 
   _restartCamera(reason) {
-    if (this.sim || this._restarting || this.destroyed) return;
+    if (this._restarting || this.destroyed) return;
     if (this.camera.error && this.camera.error.code === 'denied') return; // are nevoie de om
     this._restarting = true;
     this.restarts++;
@@ -223,14 +196,14 @@ export class Pipeline {
     const delay = this.restarts > 1 ? Math.min(10000, 1000 * this.restarts) : 300;
     setTimeout(async () => {
       try {
-        if (!this.sim && !this.destroyed) await this.startCamera();
+        if (!this.destroyed) await this.startCamera();
       } finally {
         this._restarting = false;
       }
     }, delay);
   }
 
-  // ---------- detecția (MediaPipe se încarcă doar când e nevoie, ca simularea să meargă fără ea)
+  // MediaPipe se încarcă doar la pornirea camerei.
   async initDetector() {
     this.detector = { ...this.detector, state: 'loading', error: null };
     this.emit('status', this.status);
@@ -241,6 +214,7 @@ export class Pipeline {
       const order = this.delegatePref === 'CPU' ? ['CPU'] : ['GPU', 'CPU'];
       let lastErr = null;
       for (const delegate of order) {
+        if (this.destroyed) return false;
         try {
           const lm = await FaceLandmarker.createFromOptions(this.fileset, {
             baseOptions: { modelAssetPath: abs('models/face_landmarker.task'), delegate },
@@ -253,6 +227,7 @@ export class Pipeline {
             minFacePresenceConfidence: 0.5,
             minTrackingConfidence: 0.5,
           });
+          if (this.destroyed) { lm.close(); return false; }
           const old = this.landmarker;
           this.landmarker = lm;
           if (old) {
@@ -336,7 +311,7 @@ export class Pipeline {
   }
 
   _onVideoFrame(now) {
-    if (this.destroyed || this.sim || this.camera.state !== 'running') return;
+    if (this.destroyed || this.camera.state !== 'running') return;
     this._schedule();
     const v = this.video;
     if (this._pendingKind === 'raf') {
@@ -373,23 +348,10 @@ export class Pipeline {
   }
 
   _handle(t, face, feats) {
-    let closure = null;
-    let up = null;
-    let values = null;
-    let raw = null;
-    if (face && feats) {
-      const r = this.signal.process(feats, t);
-      closure = r.closure;
-      up = r.up;
-      values = r.values;
-      raw = r.rawClosure;
-      this.lastFaceAt = t;
-    } else {
-      this.signal.noData();
-    }
+    const values = face && feats ? combineEyes(feats) : null;
+    if (values) this.lastFaceAt = t;
     this._countFps(t);
-    this.gestures.update({ t, face, closure, up });
-    this.lastFrame = { t, face, feats, values, closure, up, raw, gesture: this.gestures.status };
+    this.lastFrame = { t, face, feats, values };
     this.emit('frame', this.lastFrame);
   }
 
@@ -403,41 +365,11 @@ export class Pipeline {
     }
   }
 
-  // ---------- simulare
-  setSimulation(sim) {
-    if (this._simTimer) {
-      clearInterval(this._simTimer);
-      this._simTimer = null;
-    }
-    this.sim = sim || null;
-    this.signal.reset();
-    this.gestures.reset();
-    this.landmarks = null;
-    if (this.sim) {
-      this._simTimer = setInterval(() => {
-        try {
-          const t = performance.now();
-          this._handle(t, true, this.sim.features(t));
-        } catch (e) {
-          logError('sim', e);
-        }
-      }, 50);
-    } else if (this.camera.state === 'running') {
-      this._schedule(true);
-    }
-    this.emit('status', this.status);
-  }
-
   // ---------- supraveghere
   _watchdog() {
     if (this.destroyed) return;
     const now = performance.now();
-    try {
-      this.gestures.tick(now);
-    } catch (e) {
-      logError('gestures.tick', e);
-    }
-    if (this.sim || this.camera.state !== 'running') return;
+    if (this.camera.state !== 'running') return;
     const track = this.stream && this.stream.getVideoTracks()[0];
     if (!track || track.readyState === 'ended') {
       this._restartCamera('camera nu mai trimite imagine');
@@ -462,47 +394,8 @@ export class Pipeline {
     if (now - this._stableSince > 30000) this.restarts = 0;
   }
 
-  _measureLight() {
-    if (this.destroyed || this.sim || this.camera.state !== 'running') return;
-    const v = this.video;
-    if (v.readyState < 2 || !v.videoWidth || document.visibilityState !== 'visible') return;
-    try {
-      const W = 64;
-      const H = 48;
-      const ctx = this._lightCtx;
-      ctx.drawImage(v, 0, 0, W, H);
-      const d = ctx.getImageData(0, 0, W, H).data;
-      const f = this.lastFrame;
-      const box = f && f.face && f.feats ? f.feats.box : null;
-      const x0 = box ? Math.floor(box.x * W) : -1;
-      const x1 = box ? Math.ceil((box.x + box.w) * W) : -1;
-      const y0 = box ? Math.floor(box.y * H) : -1;
-      const y1 = box ? Math.ceil((box.y + box.h) * H) : -1;
-      let fs = 0;
-      let fn = 0;
-      let bs = 0;
-      let bn = 0;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4;
-          const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          if (box && x >= x0 && x < x1 && y >= y0 && y < y1) {
-            fs += l;
-            fn++;
-          } else {
-            bs += l;
-            bn++;
-          }
-        }
-      }
-      this.light = { face: fn ? fs / fn : null, bg: bn ? bs / bn : null, all: (fs + bs) / Math.max(1, fn + bn), at: performance.now() };
-    } catch {
-      // unele browsere nu permit citirea imaginii; atunci nu avem avertismente de lumină
-    }
-  }
-
   _resume() {
-    if (this.destroyed || this.sim) return;
+    if (this.destroyed) return;
     const v = this.video;
     if (v && v.paused && this.stream) v.play().catch(() => {});
     const track = this.stream && this.stream.getVideoTracks()[0];
@@ -513,8 +406,6 @@ export class Pipeline {
   destroy() {
     this.destroyed = true;
     clearInterval(this._watch);
-    clearInterval(this._lightTimer);
-    if (this._simTimer) clearInterval(this._simTimer);
     document.removeEventListener('visibilitychange', this._onVis);
     this._stopStream();
     try {

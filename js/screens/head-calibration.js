@@ -15,6 +15,7 @@ export function createHeadSetup(app, feature) {
   const start = target => app.start({ target, simulation });
   const use = h('button', { class: 'btn btn-primary', hidden: !saved, onclick: () => start(feature.active) }, 'Folosește calibrarea salvată');
   const calibrate = h('button', { class: saved ? 'btn' : 'btn btn-primary', onclick: () => start(feature.calibration) }, 'Calibrează');
+  const simulate = h('button', { class: 'btn btn-ghost', hidden: simulation, onclick: () => app.setSimulation(true) }, 'Încearcă fără cameră');
   const status = h('p', { class: 'start-status', role: 'status' });
   const phrases = feature.active === 'phraseBoard';
   const el = h('section', { class: 'screen feature-home' }, h('h1', {}, feature.label),
@@ -22,12 +23,12 @@ export function createHeadSetup(app, feature) {
       : phrases ? 'Întoarce capul spre coloana cu expresia dorită. Revino la mijloc între alegeri. Telefonul rostește expresia aleasă.'
       : 'Capul spre stânga alege NU. Capul spre dreapta alege DA.'),
     h('p', { class: 'muted' }, saved ? 'Poți folosi pozițiile capului salvate pe acest telefon.'
-      : 'Ține telefonul în poziția obișnuită. Camera va măsura trei poziții ale capului.'), use, calibrate, status,
+      : 'Ține telefonul în poziția obișnuită. Camera va măsura trei poziții ale capului.'), use, calibrate, status, simulate,
     phrases && h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings(true) }, 'Editează expresiile'));
   return { el, setStatus(text, error = false) {
     status.textContent = text;
     status.classList.toggle('error', error);
-    use.disabled = calibrate.disabled = !!text && !error;
+    use.disabled = calibrate.disabled = simulate.disabled = !!text && !error;
   } };
 }
 
@@ -41,7 +42,7 @@ const instructions = {
 
 export function createGuidedCalibration(app, writing = false) {
   const head = app.headFeature();
-  const bindings = writingControls(app.settings).bindings;
+  const bindings = writingControls(app.settings, app.simpleWriting).bindings;
   const guide = new GuidedMovementCalibration(writing ? ['left', 'right', 'up', 'down'].filter(id => bindings[id] !== 'off') : undefined);
   const step = h('div', { class: 'cal-step' });
   const instruction = h('h1', { class: 'guide-instruction', 'aria-live': 'polite' });
@@ -58,7 +59,7 @@ export function createGuidedCalibration(app, writing = false) {
   };
   const el = h('section', { class: 'screen head-guide' }, step, instruction, ring, status,
     h('button', { class: 'btn btn-ghost', onclick: cancel }, 'Renunță'),
-    writing && h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglează gesturile'));
+    writing && !app.simpleWriting && h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglează gesturile'));
   let spoken = null;
   let disposed = false;
   const blocked = () => app.paused || document.hidden || app.menu.isOpen;
@@ -112,7 +113,7 @@ export function createGuidedCalibration(app, writing = false) {
       if (guide.step === 'done') {
         const saved = writing ? app.saveWritingPoses(guide.pair) : app.saveHeadPair(guide.pair);
         app.show(writing ? 'write' : head.active);
-        showToast(saved ? 'Calibrare terminată.' : 'Calibrare terminată pentru această sesiune.');
+        if (!saved || !app.simpleWriting) showToast(saved ? 'Calibrare terminată.' : 'Calibrare terminată pentru această sesiune.');
         return;
       }
       draw();

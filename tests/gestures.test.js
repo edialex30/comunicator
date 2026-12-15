@@ -84,6 +84,34 @@ test('dacă nu mai vin cadre deloc, clipitul se anulează și se anunță fața 
   assert.equal(r.count('faceFound'), 1);
 });
 
+test('revenirea camerei înainte de următorul tick nu confirmă un clipit sau o pauză', () => {
+  for (const gap of [450, 2200, 7000]) {
+    const events = [];
+    const g = new GestureRecognizer(BASE, (type, data) => events.push({ type, ...data }));
+    const frame = (t, closure) => g.update({ t, face: true, closure, up: 0 });
+    frame(0, 0);
+    frame(100, 1);
+    frame(350, 1);
+    frame(350 + gap, 0);
+    assert.deepEqual(events.filter(e => e.type === 'closeEnd').map(e => e.result), ['cancel']);
+    assert.equal(events.some(e => ['select', 'pauseToggle', 'rest'].includes(e.type)), false);
+    assert.equal(g.status.phase, 'open');
+  }
+});
+
+test('după o întrerupere, privirea ținută în sus cere mai întâi revenirea la repaus', () => {
+  const events = [];
+  const g = new GestureRecognizer(BASE, type => events.push(type));
+  const frame = (t, up) => g.update({ t, face: true, closure: 0, up });
+  frame(0, 0);
+  frame(50, 1);
+  for (let t = 600; t <= 1800; t += 50) frame(t, 1);
+  assert.ok(!events.includes('back'));
+  frame(1850, 0);
+  for (let t = 1900; t <= 3000; t += 50) frame(t, 1);
+  assert.equal(events.filter(type => type === 'back').length, 1);
+});
+
 test('răcirea: o închidere începută imediat după o selecție nu mai selectează', () => {
   const r = simulate([{ ms: 800, c: 1 }, { ms: 300, c: 0 }, { ms: 800, c: 1 }], { cfg: { tripleEnabled: false } });
   assert.equal(r.count('select'), 1);

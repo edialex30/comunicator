@@ -1,7 +1,7 @@
 {
   "name": "Comunicator",
   "short_name": "Comunicator",
-  "description": "NU sau DA, scriere cu privirea și expresii personale în română.",
+  "description": "Scrie în română cu privirea în sus sau în jos și capul spre stânga sau dreapta.",
   "lang": "ro",
   "dir": "ltr",
   "start_url": "./",
@@ -9,8 +9,8 @@
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#f5f8fc",
+  "theme_color": "#f5f8fc",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

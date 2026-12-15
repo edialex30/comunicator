@@ -24,6 +24,12 @@ export function h(tag, props, ...children) {
 
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// Progresul vine din cadrele analizate, fără un cronometru separat în interfață.
+export function showHold(el, progress) {
+  if (progress > 0) el.style.setProperty('--hold', String(progress));
+  else el.style.removeProperty('--hold');
+}
+
 export const fmtNum = (x, d = 2) =>
   typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '—';
 

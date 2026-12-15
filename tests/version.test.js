@@ -3,21 +3,37 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { VERSION } from '../js/config.js';
 
-function jsFiles(dir) {
-  const out = [];
-  for (const e of readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true })) {
-    if (e.isDirectory()) out.push(...jsFiles(`${dir}/${e.name}`));
-    else if (e.name.endsWith('.js')) out.push(`${dir}/${e.name}`);
+const root = new URL('../', import.meta.url);
+
+function dependencies() {
+  const files = new Set();
+  function visit(url) {
+    const name = url.href.slice(root.href.length);
+    if (files.has(name)) return;
+    files.add(name);
+    if (!name.startsWith('js/')) return;
+    const source = readFileSync(url, 'utf8');
+    // Include și importurile dinamice pentru cameră și MediaPipe.
+    for (const [, path] of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]/g)) {
+      visit(new URL(path, url));
+    }
   }
-  return out;
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  for (const [, path] of html.matchAll(/<script\b[^>]*src="([^"]+)"/g)) visit(new URL(path, root));
+  return files;
 }
 
-test('fiecare fișier din js/ e în lista offline din sw.js', () => {
-  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const f of jsFiles('js')) assert.ok(sw.includes(`'${f}'`), `${f} lipsește din sw.js`);
+test('lista offline include exact modulele noii aplicații, inclusiv camera încărcată la cerere', () => {
+  const sw = readFileSync(new URL('sw.js', root), 'utf8');
+  const actual = new Set([...sw.matchAll(/'((?:js\/.*\.js|vendor\/.*\.mjs))'/g)].map(m => m[1]));
+  const expected = dependencies();
+  assert.ok(expected.has('js/app.js') && expected.has('js/detection/pipeline.js'));
+  assert.ok(expected.has('vendor/mediapipe/vision_bundle.mjs'));
+  assert.deepEqual(actual, expected);
+  assert.match(sw, /'vendor\/ro\/words.txt'/);
 });
 
 test('versiunea din sw.js e aceeași cu cea din config.js', () => {

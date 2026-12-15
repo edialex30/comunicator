@@ -26,6 +26,22 @@ export function save(key, value) {
   }
 }
 
+// Dacă stocarea e plină sau blocată, păstrăm ultima editare și când
+// însoțitorul intră în reglaje și se întoarce la tastatură.
+const temporaryDrafts = new Map();
+
+export function readDraft(key) {
+  const text = temporaryDrafts.get(key) ?? load(key, '');
+  return { text: typeof text === 'string' ? text : '', temporary: temporaryDrafts.has(key) };
+}
+
+export function saveDraft(key, text) {
+  const saved = save(key, text);
+  if (saved) temporaryDrafts.delete(key);
+  else temporaryDrafts.set(key, text);
+  return saved;
+}
+
 export function remove(key) {
   try {
     localStorage.removeItem(PREFIX + key);

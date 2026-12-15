@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from '../config.js';
+import { ARROWS, shortcut } from '../quick-writing.js';
 import { MOVEMENTS, ACTIONS } from '../movements.js';
 import { SECTIONS, DEFAULT_PHRASES, phraseList } from '../spelling.js';
 import { load, save } from '../store.js';
@@ -17,6 +18,19 @@ export function createWritingSettings(app) {
   const starters = h('textarea', { rows: 6, value: app.settings.sentenceStarters.join('\n') });
   const controls = new Map();
   const section = (title, ...children) => h('details', { class: 'ts-box' }, h('summary', {}, title), ...children);
+  const shortcuts = h('div', { class: 'shortcut-list' });
+  const preview = section('Gesturile expresiilor mele', shortcuts);
+  function drawShortcuts() {
+    if (!preview.open) return;
+    const lines = phraseList(phrases.value.split(/\r?\n/));
+    const rows = lines.filter(shortcut).map(line => h('p', {}, line,
+      h('strong', {}, [...shortcut(line)].map(d => ARROWS[d]).join(' '))));
+    shortcuts.replaceChildren(...rows, h('p', { class: 'muted' }, rows.length ?
+      'Verifică sugestia și ține ↑ pentru a o alege. Pentru alte variante, ține →.' :
+      'Adaugă o expresie de cel puțin două cuvinte pentru a vedea gesturile.'));
+  }
+  preview.addEventListener('toggle', drawShortcuts);
+  phrases.addEventListener('input', drawShortcuts);
   let fieldCount = 0;
   const label = (name, control) => {
     control.id = 'writing-field-' + ++fieldCount;
@@ -70,18 +84,28 @@ export function createWritingSettings(app) {
   }
   form.append(
     h('h1', {}, 'Reglaje și expresii'),
+    section('Scriere rapidă',
+      numeric('quickMs', 'Durata unui gest scurt (ms)', 200, 1500, 50),
+      h('p', { class: 'muted' }, 'Gestul lung durează cu 700 ms mai mult. Un sunet scurt indică momentul când poți reveni la mijloc.'),
+      h('p', {}, 'Adaugă expresiile preferate la „Cuvinte și expresii personale”. Fiecare expresie se poate scrie din inițiale.')),
+    section('Cuvinte și expresii personale', check('showPhrases', 'Afișează lista de expresii pe tastatură'),
+      label('Câte un cuvânt sau o expresie pe rând, în ordinea dorită', phrases),
+      h('p', { class: 'muted' }, 'La scrierea rapidă, expresiile de aici au prioritate. Dacă au aceleași gesturi, prima din listă apare prima.'),
+      preview,
+      numeric('phrasePageSize', 'Număr maxim de opțiuni pe ecran în cele două coloane', 2, 8)),
     check('headSpeakGuidance', 'Rostește instrucțiunile de calibrare pentru cap și privire'),
+    mappings,
     section('Capul stânga/dreapta · DA/NU și expresii',
       numeric('headLeftMs', 'Cap spre stânga · durată (ms)', 100, 10000, 10),
       numeric('headRightMs', 'Cap spre dreapta · durată (ms)', 100, 10000, 10),
       numeric('replyExtraMs', 'Întrebări · durată suplimentară pentru alte variante sau scriere (ms)', 300, 10000, 10),
       numeric('headTriggerPct', 'Prag de activare (% din mișcarea calibrată)', 10, 150),
       numeric('headReleasePct', 'Prag de revenire la mijloc (%)', 1, 100)),
-    field('writeGesture', 'Controlul tastaturii', 'select', { headEyes: 'Cap și privire', gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
-    headCommands, customCommands,
-    numeric('scanMs', 'Timp pentru fiecare opțiune (ms)', 200, 30000, 10),
-    check('autoScan', 'Treci automat la următoarea opțiune în modul cu gesturi personalizate'),
-    mappings,
+    section('Controlul celorlalte tastaturi',
+      field('writeGesture', 'Mișcare', 'select', { headEyes: 'Cap și privire', gaze: 'Privire în sus', blink: 'Clipit intenționat', custom: 'Gesturi personalizate' }),
+      headCommands, customCommands,
+      numeric('scanMs', 'Timp pentru fiecare opțiune (ms)', 200, 30000, 10),
+      check('autoScan', 'Treci automat la următoarea opțiune în modul cu gesturi personalizate')),
     section('Litere și ordinea opțiunilor',
       field('letterMode', 'Cum alegi o literă', 'select', { direct: 'Direct, literă cu literă', groups: 'Întâi grupul, apoi litera' }),
       check('prioritizeLetters', 'În modul direct, oferă mai întâi literele care continuă cuvinte din dicționar și expresii'),
@@ -93,9 +117,6 @@ export function createWritingSettings(app) {
       check('autoSpace', 'Adaugă spațiu după un cuvânt sau o expresie aleasă'),
       check('allowSpace', 'Spațiu'), check('allowDelete', 'Șterge o literă'), check('allowClear', 'Mesaj nou'), check('allowSpeak', 'Rostește mesajul'),
       check('pauseByBlink', 'Clipit lung pentru pauză în modul de clipit')),
-    section('Cuvinte și expresii personale', check('showPhrases', 'Afișează lista de expresii pe tastatură'),
-      label('Câte un cuvânt sau o expresie pe rând, în ordinea dorită', phrases),
-      numeric('phrasePageSize', 'Număr maxim de opțiuni pe ecran în cele două coloane', 2, 8)),
     section('Spun ce gândesc',
       label('Începuturi de frază · câte unul pe rând', starters),
       h('p', { class: 'muted' }, 'Lasă lista goală pentru a ascunde începuturile de frază.'),
@@ -126,7 +147,10 @@ export function createWritingSettings(app) {
     if (app.started && ['calibration', 'movements', 'writingCalibration'].includes(name)) name = 'calibration';
     app.show(name);
   }
-  form.addEventListener('invalid', e => { const section = e.target.closest('details'); if (section) section.open = true; }, true);
+  function reveal(node) {
+    for (let box = node.closest('details'); box; box = box.parentElement.closest('details')) box.open = true;
+  }
+  form.addEventListener('invalid', e => reveal(e.target), true);
   form.addEventListener('submit', e => {
     e.preventDefault();
     const settings = { ...app.settings, bindings: { ...app.settings.bindings }, headEyeBindings: { ...app.settings.headEyeBindings }, holdMs: { ...app.settings.holdMs } };
@@ -143,8 +167,7 @@ export function createWritingSettings(app) {
     settings.groups = groups.value.normalize('NFC').toLocaleUpperCase('ro').split(/\r?\n/).map(s => s.replace(/\s/gu, '')).filter(Boolean);
     function invalid(node, message) {
       status.textContent = message;
-      const details = node.closest('details');
-      if (details) details.open = true;
+      reveal(node);
       node.focus();
     }
     if (!settings.groups.length) return invalid(groups, 'Adaugă cel puțin o literă sau un simbol.');
@@ -171,7 +194,7 @@ export function createWritingSettings(app) {
     app.speech.setVoice(settings.voiceURI);
     app.applyConfig();
     finish();
-    showToast('Reglajele și expresiile au fost salvate.');
+    if (!app.simpleWriting || app.mode !== 'write') showToast('Reglajele și expresiile au fost salvate.');
   });
   form.append(h('div', { class: 'row' },
     h('button', { class: 'btn btn-primary', type: 'submit' }, 'Salvează'),

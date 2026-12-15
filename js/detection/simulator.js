@@ -2,6 +2,11 @@
 // săgeata sus = privit în sus. Generează aceleași valori ca o față reală, cu puțin zgomot,
 // ca tot restul aplicației (calibrare, praguri, gesturi) să fie testat exact ca în realitate.
 
+export const SIM_POSES = {
+  left: { key: 'nose', base: 0, span: -0.2 }, right: { key: 'nose', base: 0, span: 0.2 },
+  up: { key: 'bsUp', base: 0.06, span: 0.5 }, down: { key: 'bsDown', base: 0.06, span: 0.5 },
+};
+
 export class Simulator {
   constructor() {
     this.closed = false;

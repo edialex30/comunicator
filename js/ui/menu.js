@@ -3,15 +3,16 @@
 import { h, canFullscreen } from './dom.js';
 import { HEAD_FEATURES } from '../screens/head-calibration.js';
 
-export function featureButtons(app) {
-  const features = [
-    ['personalStart', 'Spun ce gândesc'],
-    ...HEAD_FEATURES.map(f => [f.setup, f.label]),
-    ['start', 'Scrie un mesaj'],
-    ['ideaStart', 'Pornesc de la o idee'],
-    ['measures', 'Măsurători'],
-  ];
-  return features.map(([screen, label]) => h('button', { type: 'button', class: 'btn menu-item',
+const FEATURES = [
+  ['personalStart', 'Spun ce gândesc'],
+  ...HEAD_FEATURES.map(f => [f.setup, f.label]),
+  ['start', 'Scrie un mesaj'],
+  ['ideaStart', 'Pornesc de la o idee'],
+  ['measures', 'Măsurători'],
+];
+
+function featureButtons(app) {
+  return FEATURES.map(([screen, label]) => h('button', { type: 'button', class: 'btn menu-item',
     onclick: () => { app.menu.close(); app.openFeature(screen); } }, label));
 }
 
@@ -52,22 +53,24 @@ export class Menu {
         'div',
         { class: 'menu-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Meniu de funcții' },
         h('div', { class: 'menu-title' }, 'Funcții'),
-        ...featureButtons(a),
+        a.started ? item(a.paused ? 'Reia' : 'Pune pe pauză', () => a.togglePauseManual(), 'btn-primary') : null,
+        a.mode !== 'home' ? item('Acasă · Scriere rapidă', () => a.openWithoutCamera('home')) : null,
         h('details', { class: 'menu-settings' }, h('summary', {}, 'Pentru însoțitor'),
           item('Reglaje și expresii', () => a.openWritingSettings()),
           a.started ? item('Ecran de test', () => a.show('test')) : null,
           a.started ? item(head ? 'Calibrează' : 'Calibrare', () => a.show(head?.calibration || 'calibration')) : null,
-          a.started ? item(a.paused ? 'Reia' : 'Pune pe pauză', () => a.togglePauseManual()) : null,
           !['home', 'writingSettings', 'measures'].includes(a.mode) ?
             item(a.started && a.simMode ? 'Oprește simularea (folosește camera)' : 'Pornește simularea (fără cameră)', () => a.setSimulation(!(a.started && a.simMode))) : null,
           canFullscreen() ? item('Ecran complet', () => a.toggleFullscreen()) : null,
           item('Reîncarcă aplicația', () => location.reload(), 'btn-ghost')),
-        a.mode !== 'home' ? item('Ecran principal', () => a.openWithoutCamera('home'), 'btn-ghost') : null,
+        ...featureButtons(a),
         item('Închide meniul', () => {}, 'btn-ghost'),
         h('div', { class: 'menu-foot' }, `Comunicator · versiunea ${a.version} · etapa ${a.stage}`),
       ),
     );
     this.el.hidden = false;
+    a.simulator.release();
+    a.pipeline?.gestures.reset();
     a.indicator.menuBtn.setAttribute('aria-expanded', 'true');
     a.indicator.root.inert = true;
     a.screenEl.inert = true;
@@ -79,6 +82,7 @@ export class Menu {
   close() {
     if (this.el.hidden) return;
     this.el.hidden = true;
+    this.app.pipeline?.gestures.reset();
     this.app.screenEl.inert = false;
     this.app.indicator.root.inert = false;
     document.getElementById('sim-pad').inert = false;

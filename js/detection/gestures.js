@@ -48,12 +48,19 @@ export class GestureRecognizer {
   // s = { t, face, closure, up }
   update(s) {
     const t = s.t;
+    if (!Number.isFinite(t) || (this.lastSampleT !== null && t <= this.lastSampleT)) {
+      this.reset();
+      return;
+    }
     this.lastSampleT = t;
     const valid = !!s.face && typeof s.closure === 'number' && Number.isFinite(s.closure);
     if (!valid) {
       this._noData(t);
       return;
     }
+    // Camera și timerul pot fi suspendate împreună. Primul cadru nou
+    // trebuie să anuleze gestul vechi chiar dacă tick() nu a mai rulat.
+    if (this.lastValidT !== null && t - this.lastValidT > this.cfg.maxGapMs) this._noData(t);
     if (this.noDataSince !== null) {
       this.noDataSince = null;
       if (this.faceLost) {
@@ -68,7 +75,7 @@ export class GestureRecognizer {
       case 'noface':
       case 'waitOpen':
         // După o pierdere a feței așteptăm ochii deschiși, ca să nu măsurăm un clipit pe jumătate.
-        if (x < c.openThr) this.phase = 'open';
+        if (x < c.openThr && !(c.upEnabled && s.up >= c.upDownThr)) this.phase = 'open';
         break;
       case 'open':
         if (x >= c.closeThr) this._startClose(t);
@@ -87,7 +94,7 @@ export class GestureRecognizer {
         if (x >= c.closeThr) {
           this._endUp(t);
           this._startClose(t);
-        } else if (!c.upEnabled || typeof s.up !== 'number' || s.up < c.upDownThr) {
+        } else if (!c.upEnabled || !Number.isFinite(s.up) || s.up < c.upDownThr) {
           this._endUp(t);
           this.phase = 'open';
         } else if (!this.upFired && t - this.upStart >= c.upHoldMs) {
@@ -121,20 +128,17 @@ export class GestureRecognizer {
 
   _upActive(s) {
     const c = this.cfg;
-    return c.upEnabled && typeof s.up === 'number' && s.up >= c.upThr && s.closure < c.openThr;
+    return c.upEnabled && Number.isFinite(s.up) && s.up >= c.upThr && s.closure < c.openThr;
   }
 
   _noData(t) {
     if (this.noDataSince === null) this.noDataSince = this.lastValidT ?? t;
     const gap = t - this.noDataSince;
     if (gap > this.cfg.maxGapMs) {
-      if (this.phase === 'closed') {
-        this._cancelClose(t);
-        this.phase = 'noface';
-      } else if (this.phase === 'up') {
-        this._endUp(t);
-        this.phase = 'noface';
-      }
+      if (this.phase === 'closed') this._cancelClose(t);
+      if (this.phase === 'up') this._endUp(t);
+      this.phase = 'noface';
+      this.triple = [];
     }
     if (!this.faceLost && gap > this.cfg.faceLostMs) {
       this.faceLost = true;

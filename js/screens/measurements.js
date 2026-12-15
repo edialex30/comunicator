@@ -1,7 +1,7 @@
 import { load, save } from '../store.js';
 import { h, fmtSec, fmtDate, fmtNum } from '../ui/dom.js';
 
-const names = { reply: 'Răspuns la o întrebare', idea: 'Mesaj pornit de la o idee', free: 'Scriere liberă', personal: 'Spun ce gândesc' };
+const names = { quick: 'Scriere rapidă', reply: 'Răspuns la o întrebare', idea: 'Mesaj pornit de la o idee', free: 'Scriere liberă', personal: 'Spun ce gândesc' };
 const key = 'communicationMeasures';
 const history = () => {
   const rows = load(key, []);

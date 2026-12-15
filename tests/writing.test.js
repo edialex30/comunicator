@@ -134,6 +134,27 @@ test('punctuația personalizată poate urma o completare cu spațiu automat', ()
 const samples = (key, value) => Array.from({ length: 15 }, () => ({ [key]: value }));
 const headProfile = trainMovement('left', samples('nose', 0.06), samples('nose', -0.07));
 
+test('progresul urmărește durata direcției alese și dispare dacă gestul se întrerupe', () => {
+  const cfg = headAnswerSettings({ ...DEFAULT_SETTINGS, headLeftMs: 400, headRightMs: 200 });
+  const input = new MovementInput(cfg, {
+    left: { key: 'nose', base: 0, span: -.2 }, right: { key: 'nose', base: 0, span: .2 },
+  });
+  const frame = (t, nose) => input.update({ t, face: true, values: { nose } });
+  frame(0, 0);
+  frame(100, -.2);
+  frame(300, -.2);
+  assert.equal(input.progress, .5);
+  assert.equal(frame(NaN, -.2), undefined);
+  assert.equal(input.progress, 0);
+  assert.equal(frame(600, -.2), undefined);
+  frame(700, 0);
+  frame(800, .2);
+  frame(900, .2);
+  assert.equal(input.progress, .5);
+  assert.equal(frame(1000, .2), 'DA');
+  assert.equal(input.progress, 0);
+});
+
 test('NU și DA folosesc laturile calibrate, separat de scriere, inclusiv cu semnul camerei inversat', () => {
   const cfg = headAnswerSettings({ ...DEFAULT_SETTINGS, headLeftMs: 200, headRightMs: 400 });
   for (const sign of [-1, 1]) {

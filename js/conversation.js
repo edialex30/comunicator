@@ -67,12 +67,11 @@ export class ReplyInput {
   reset() {
     this.input.reset();
     this.pending = null;
-    this.last = -Infinity;
   }
   update(frame) {
-    if (!frame.face || !Number.isFinite(frame.values?.nose) || frame.t - this.last > 400) this.reset();
-    this.last = frame.t;
+    if (frame.t - this.input.last > 400) this.pending = null;
     const direction = this.input.update(frame);
+    if (!Number.isFinite(this.input.last)) { this.pending = null; return; }
     if (direction) {
       this.pending = direction;
       this.since = frame.t;

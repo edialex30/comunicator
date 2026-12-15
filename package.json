@@ -1,7 +1,7 @@
 {
   "name": "comunicator",
   "private": true,
-  "description": "Comunicare prin clipit (sindrom locked-in). Aplicație web statică, fără server.",
+  "description": "Tastatură românească pentru scriere cu privirea și capul.",
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",

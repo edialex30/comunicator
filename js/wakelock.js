@@ -18,14 +18,24 @@ export class WakeLock {
     await this._request();
   }
 
+  disable() {
+    this.wanted = false;
+    this.sentinel?.release().catch(() => {});
+    this.sentinel = null;
+    this.active = false;
+  }
+
   async _request() {
-    if (!this.supported || this.active || document.visibilityState !== 'visible') return;
+    if (!this.wanted || !this.supported || this.pending || this.active || document.visibilityState !== 'visible') return;
+    this.pending = true;
     try {
       const s = await navigator.wakeLock.request('screen');
+      if (!this.wanted) return await s.release();
       this.sentinel = s;
       this.active = true;
       this.error = null;
       s.addEventListener('release', () => {
+        if (this.sentinel !== s) return;
         this.active = false;
         this.sentinel = null;
         if (this.wanted && document.visibilityState === 'visible') setTimeout(() => this._request(), 1000);
@@ -33,6 +43,8 @@ export class WakeLock {
     } catch (e) {
       this.active = false;
       this.error = (e && e.message) || String(e);
+    } finally {
+      this.pending = false;
     }
   }
 }

@@ -3,11 +3,30 @@
 
 import { h, isIOS, isStandalone } from '../ui/dom.js';
 import { ACTIONS } from '../movements.js';
-import { featureButtons } from '../ui/menu.js';
+import { WordIndex, encode } from '../quick-writing.js';
+import { vocabulary } from './writing-settings.js';
 
 export function createHomeScreen(app) {
-  return { el: h('section', { class: 'screen feature-home' }, h('h1', {}, 'Comunicator'),
-    h('h2', {}, 'Alege o funcție'), ...featureButtons(app)) };
+  const status = h('p', { class: 'start-status', role: 'status' });
+  const start = h('button', { type: 'button', class: 'btn btn-start', onclick: () => app.start() }, 'Pornește scrierea');
+  const demo = h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => app.start({ simulation: true }) }, 'Încearcă fără cameră');
+  const sample = new WordIndex(app.settings, vocabulary(app.settings), []).matches(encode('VA'))[0] === 'Vreau apă';
+  const el = h('section', { class: 'screen home' },
+    h('header', { class: 'home-brand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: 58, height: 58 }), 'Comunicator'),
+    h('div', { class: 'home-main' },
+      h('h1', {}, 'Scrie cu privirea și capul'),
+      h('p', {}, 'Privește în sus sau în jos. Întoarce capul la stânga sau la dreapta. Revino la mijloc după fiecare gest.'),
+      sample && h('div', { class: 'home-example' },
+        h('strong', {}, '„Vreau apă”'),
+        h('div', {}, h('span', {}, h('b', {}, '↓'), 'V'), h('span', {}, h('b', {}, '↑'), 'A'),
+          h('span', {}, h('b', {}, '↑'), 'Ține pentru a alege'))),
+      start, demo, status,
+      h('p', { class: 'home-note' }, 'La prima pornire cu camera, urmează pașii de calibrare.')));
+  return { el, setStatus(text, error = false) {
+    status.textContent = text;
+    status.classList.toggle('error', error);
+    start.disabled = demo.disabled = !!text && !error;
+  } };
 }
 
 export function createStartScreen(app) {
@@ -24,10 +43,10 @@ export function createStartScreen(app) {
   const btn = h('button', { class: 'btn btn-start', onclick: () => start('headEyes') }, 'Pornește cu capul și privirea');
   const saved = h('button', { class: 'btn', hidden: savedMode === 'headEyes', onclick: () => start(savedMode) },
     'Pornește cu reglajul salvat · ' + ({ gaze: 'privire în sus', blink: 'clipit', custom: 'gesturi personalizate' }[savedMode] || ''));
-  const simBtn = h('button', { class: 'btn btn-ghost', onclick: () => start(savedMode, true) }, 'Simulează controlul salvat');
+  const simBtn = h('button', { class: 'btn btn-ghost', onclick: () => start(savedMode, true) }, 'Încearcă fără cameră');
   const cmds = app.settings.headEyeBindings;
   const legend = [['left', '← Cap'], ['right', 'Cap →'], ['up', '↑ Ochi'], ['down', '↓ Ochi']]
-    .filter(([id]) => cmds[id] !== 'off').map(([id, label]) => h('li', {}, h('strong', {}, label), ' · ' + ACTIONS[cmds[id]]));
+    .filter(([id]) => cmds[id] !== 'off').map(([id, label]) => h('li', {}, h('strong', {}, label), ACTIONS[cmds[id]]));
 
   const hints = [];
   if (isIOS() && !isStandalone()) {
@@ -46,15 +65,15 @@ export function createStartScreen(app) {
     'section',
     { class: 'screen start' },
     h('h1', { class: 'start-title' }, personal ? 'Spun ce gândesc' : ideas ? 'Pornesc de la o idee' : 'Scrie un mesaj'),
-    personal && h('p', { class: 'start-help' }, 'Lasă telefonul pregătit. Când vrei să scrii, folosește gestul „Alege”. Poți începe cu orice literă sau poți alege un început de frază.'),
+    personal && h('p', { class: 'start-help' }, 'Când vrei să scrii, folosește gestul „Alege”. Poți începe cu o literă sau cu un început de frază.'),
     ideas && h('p', { class: 'start-help' }, 'Alege primele litere ale cuvintelor. De exemplu, „msp” poate propune „Mai stai puțin cu mine”. Poți edita sugestia sau scrie mesajul literă cu literă.'),
     btn,
-    h('ul', { class: 'plain start-gestures' }, ...legend),
-    h('p', { class: 'start-help' }, 'Prima dată, camera te ghidează prin pozițiile de calibrare. Între două gesturi, revino la mijloc.'),
-    status,
     saved,
-    h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii'),
+    status,
+    h('ul', { class: 'plain start-gestures' }, ...legend),
+    h('p', { class: 'start-help muted' }, 'La prima pornire, urmează pașii de calibrare. Revino la mijloc între gesturi.'),
     simBtn,
+    h('button', { class: 'btn btn-ghost', onclick: () => app.openWritingSettings() }, 'Reglaje și expresii'),
     ...hints,
   );
 
