@@ -1,12 +1,12 @@
 # Scriere cu patru direcții
 
-## Tastatura actuală
+## Versiunea 1.1 · Alegerea literelor
 
-Varianta cu opt zone ar cere alegerea colțurilor prin combinarea ochilor cu mișcarea capului. În versiunea 1.0 am păstrat ideea de a restrânge vizual alfabetul, cu doar patru zone. Poziția neutră este pentru repaus.
+Tastatura afișează mereu aceleași grupuri în ordine alfabetică. Cu patru direcții există 16 trasee de două alegeri. Două sunt pentru spațiu și ștergere, cinci pentru A, E, I, R și T. Celelalte nouă deschid câte un grup mic. Fiecare are o cale de întoarcere în jos. Astfel, nicio literă nu cere mai mult de trei alegeri.
 
-Cu patru posibilități la fiecare pas există cel mult 16 trasee de două gesturi. Pentru a distinge toate cele 31 de litere sunt necesare și trasee mai lungi. Pe tastatura actuală, fiecare literă are trei pași vizibili. Dacă apare completarea dorită, sunt suficiente două alegeri pentru a o introduce. Nu se face diferență între gesturi scurte și lungi.
+Pentru estimare am numărat literele din primele 3.000 de forme ale [listei de frecvență românești](vendor/ro/NOTICE.md), fiecare formă o singură dată. Cele cinci litere alese apar de 7.976 de ori din 17.334. În versiunea 1.0, scrierea exactă a acestor litere și a celorlalte necesita în total 52.002 alegeri. În versiunea 1.1 sunt necesare 44.026, adică o reducere de 15,3% și o medie de 2,54 alegeri pe literă.
 
-În testul de scriere cu [tastatura nouă](tests/keyboard.test.js), „Vreau să ascult muzică” necesită șase alegeri când se pornește de la o ciornă goală. Este un exemplu de continuări prevăzute în vocabular. Viteza reală depinde de timpul de citire, mișcare, revenirea la mijloc, cuvintele alese și numărul corecturilor. Pentru folosire vezi [ghidul tastaturii](README.md).
+Comparația privește exclusiv scrierea literă cu literă. Am exclus spațiile, sugestiile, corecturile și întoarcerea la mijloc. Aceeași listă a servit la alegerea literelor și la numărătoare. Rezultatul descrie eșantionul, iar viteza și confortul pe telefon depind de utilizator. Aplicația nu încarcă lista. Pentru instrucțiuni vezi [ghidul tastaturii](README.md).
 
 ---
 

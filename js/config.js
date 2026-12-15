@@ -3,7 +3,7 @@ import { GROUPS, COMMON } from './spelling.js';
 import { FOUR_MOVEMENTS } from './movements.js';
 
 // Crește la fiecare publicare. Aceeași valoare trebuie să fie și în sw.js (un test verifică asta).
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const STAGE = 2;
 
 // Valori implicite pentru gesturi. Duratele sunt în milisecunde.

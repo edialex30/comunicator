@@ -83,7 +83,7 @@ h1 svg { width: clamp(30px, 5vmin, 40px); height: auto; color: var(--blue); stro
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: 1fr 1.7fr 1fr;
   container-type: size;
-  --letter: clamp(20px, min(7.25cqh, 7.6cqw), 61px);
+  --letter: clamp(20px, min(8.15cqh, 8.3cqw), 62px);
 }
 [data-dir] {
   --tile: #e0ecff;
@@ -109,7 +109,7 @@ h1 svg { width: clamp(30px, 5vmin, 40px); height: auto; color: var(--blue); stro
 [data-dir="up"], [data-dir="down"] { grid-column: span 2 }
 [data-dir="left"], [data-dir="right"] { --tile: #e3ecfc }
 [data-dir="down"], [data-kind="home"] { --tile: #e7edf5; --fg: #23395a; --soft: #425875 }
-[data-kind="word"], [data-kind="space"] { --tile: #d3f4e8; --fg: #075843; --soft: #0c664f }
+[data-kind="space"] { --tile: #d3f4e8; --fg: #075843; --soft: #0c664f }
 [data-kind="delete"], [data-kind="clear"] { --tile: #fce6e4; --fg: #932a25; --soft: #98332c }
 [data-dir]:disabled { opacity: 1; background: transparent; box-shadow: none }
 [data-dir]:disabled > * { visibility: hidden }
@@ -121,20 +121,15 @@ h1 svg { width: clamp(30px, 5vmin, 40px); height: auto; color: var(--blue); stro
 [data-dir="down"] svg { transform: rotate(180deg) }
 [data-dir="down"] .motion { order: 2 }
 .face { font-size: clamp(20px, min(6.6cqw, 8cqh), 44px); font-weight: 670; max-width: 100%; overflow-wrap: anywhere; letter-spacing: -.02em }
-.face.alphabet { display: grid; grid-auto-flow: column; grid-auto-columns: 1.05em; justify-items: center; font-size: var(--letter); font-weight: 700 }
-[data-kind="group"]:is([data-dir="left"],[data-dir="right"]) .alphabet { grid-auto-flow: row; grid-template-columns: repeat(3, 1.31em); row-gap: .12em }
-[data-kind="group"][data-dir="up"] .alphabet span:nth-child(-n+3) { transform: translateX(-.32em) }
-[data-kind="group"][data-dir="up"] .alphabet span:nth-child(n+7) { transform: translateX(.32em) }
-[data-kind="trio"] .alphabet, [data-kind="symbols"] .face { font-size: calc(1.24 * var(--letter)) }
-[data-kind="letter"] .face { font-size: calc(1.54 * var(--letter)) }
-[data-kind="word"] .face { font-size: clamp(24px, min(10cqw, 10cqh), 64px) }
-[data-kind="word"].long .face { font-size: clamp(18px, min(6cqw, 7cqh), 42px) }
-[data-kind="word"].extra-long .face { font-size: clamp(16px, min(5cqw, 6cqh), 35px) }
+.face.alphabet { display: grid; justify-items: center; font-size: var(--letter); font-weight: 700; line-height: 1 }
+.letter-row { display: flex; gap: .06em }
+.letter-row > span { display: grid; place-items: center; width: 1.17em; height: 1.3em }
+.letter-row .direct { border-radius: .32em; color: white; background: var(--blue); background-clip: padding-box; border-block: .07em solid transparent }
+[data-kind="trio"] .alphabet, [data-kind="symbols"] .face, [data-kind="more"] .alphabet { font-size: min(10cqw, 10cqh, 74px) }
+[data-kind="letter"] { --tile: #d6e7ff; --fg: #123a88 }
+[data-kind="letter"] .face { font-size: min(16cqw, 14cqh, 108px); font-weight: 750 }
 .hint { color: var(--soft); font-size: clamp(14px, min(4cqw, 3.6cqh), 20px); font-weight: 600; justify-content: center; gap: 6px; max-width: 100% }
 .hint:empty { display: none }
-[data-kind="group"] .hint { color: #065945; background: #f8fffc; padding: 3px 10px; border-radius: 100px; overflow-wrap: anywhere; line-height: 1.12 }
-[data-kind="group"] .hint:empty { display: flex; visibility: hidden; min-height: 1.45em }
-[data-kind="group"] .hint:before { content: ""; height: .45em; width: .45em; border-radius: 50%; background: #148867; flex-shrink: 0 }
 .center {
   position: absolute;
   top: 50%;
@@ -200,13 +195,11 @@ dialog .primary { background: var(--blue) }
   #message { font-size: 25px }
   .pad { gap: 7px }
   [data-dir] { gap: 3px; padding-block: 2px }
-  [data-kind="group"] .hint { padding-block: 2px }
 }
 @container (height < 345px) {
   [data-dir] { gap: 1px }
   .motion, .hint { font-size: 13px }
-  [data-kind="group"] .alphabet { font-size: min(6cqw, 6.8cqh) }
-  [data-kind="group"] .hint { padding-block: 1px }
+  [data-kind="group"] .alphabet { font-size: min(7.8cqw, 7.4cqh) }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   main { min-height: 310px; grid-template-columns: 34% minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto }
@@ -221,7 +214,8 @@ dialog .primary { background: var(--blue) }
   [data-dir="up"], [data-dir="down"] { flex-direction: row; gap: 9px }
   [data-dir="down"] .motion { order: 0 }
   .motion, .hint { font-size: 14px }
-  [data-kind="group"] .hint { padding: 2px 6px }
+  [data-dir="up"][data-kind="group"] .alphabet { font-size: min(6.6cqw, 8.2cqh) }
+  [data-dir="down"][data-kind="edit"] .alphabet { font-size: min(5.5cqw, 7cqh) }
   #ring { width: 26dvh }
   dialog section { padding: 12px; gap: 6px }
 }

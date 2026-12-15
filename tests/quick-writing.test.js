@@ -32,11 +32,11 @@ function simulation(settings = DEFAULT_SETTINGS) {
   return { input, events, board, frame, hold, gesture };
 }
 
-test('dicționarul românesc are 20.000 de forme distincte, disponibile offline', () => {
+test('lista din prototipul anterior rămâne pentru comparații și nu se instalează cu tastatura', () => {
   assert.equal(words.length, 20000);
   assert.equal(new Set(words).size, words.length);
   assert.ok(words.every(word => encode(word).length === word.length));
-  assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /'vendor\/ro\/words.txt'/);
+  assert.doesNotMatch(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /vendor\/ro\/words.txt/);
 });
 
 test('două direcții scurte și una lungă compun o expresie, fără clipit sau rostire automată', () => {

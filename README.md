@@ -14,35 +14,35 @@ Poți exersa imediat, fără cameră, atingând zonele sau folosind săgețile d
 
 ## Cum scrii
 
-| Mișcare | Grup pe alfabet |
+Alege zona cu litera dorită. Dacă litera apare singură, alege-o. Dacă apare lângă alte litere, alege grupul mic, apoi litera. Fiecare gest are o singură semnificație, indiferent cât timp menții poziția după alegere.
+
+| Mișcare | Literele din zonă | Alegere directă la pasul doi |
+|---|---|---|
+| ↑ Ochii în sus | A Ă Â B C D E F | ↑ A sau ↓ E |
+| ← Capul la stânga | G H I Î J K L M N O | ↑ I |
+| → Capul la dreapta | P Q R S Ș T Ț U | ↑ R sau ↓ T |
+| ↓ Ochii în jos | V W X Y Z | ↑ Spațiu sau ← Șterge |
+
+**Cele cinci litere pe fond albastru** se scriu în două alegeri. Celelalte 26 cer trei. Pozițiile rămân fixe pe tot parcursul mesajului. Telefonul scrie doar literele pe care le alegi.
+
+Într-un grup de trei, prima literă se alege spre stânga, cea din mijloc în sus și ultima spre dreapta. Pentru **Ș**, întoarce capul la dreapta, revino la mijloc, mergi din nou spre dreapta pentru **Ș Ț U**, apoi revino și întoarce capul spre stânga pentru **Ș**. Dacă ai deschis grupul mic greșit, privește în jos pentru **Înapoi**. Din oricare dintre cele patru zone inițiale poți reveni la alfabet cu → ↓ fără a scrie nimic.
+
+| Exemplu | Alegeri, cu revenire la mijloc între ele |
 |---|---|
-| ↑ Ochii în sus | A Ă Â · B C D · E F G |
-| ← Capul la stânga | H I Î · J K L · M N O |
-| → Capul la dreapta | P Q R · S Ș T · Ț U V |
-| ↓ Ochii în jos | W X Y Z · spațiu, ștergere și semne |
+| A | ↑ ↑ |
+| Ș | → → ← |
+| Apă | ↑ ↑ · → ← ← · ↑ ← ← |
+| Tata | → ↓ · ↑ ↑ · → ↓ · ↑ ↑ |
 
-**O literă** se scrie din trei alegeri. Pentru **Ș**, alege grupul P–V cu capul spre dreapta, apoi S Ș T tot spre dreapta, apoi Ș spre stânga. Literele rămân în aceleași poziții chiar dacă se schimbă sugestiile.
+**Spațiu** se află la ↓ ↑. **Șterge** se află la ↓ ← și anulează ultima introducere. După reîncărcare șterge câte un caracter.
 
-**Un cuvânt sugerat** se scrie din două alegeri. Alege grupul în care îl vezi, apoi privește în sus pentru a-l introduce. Dacă dorești altceva, continuă să alegi literele. Completarea respectă începutul scris și adaugă un spațiu.
-
-Încearcă aceste exemple pornind de fiecare dată de la un mesaj gol.
-
-| Text | Alegeri, cu revenire la mijloc între ele |
-|---|---|
-| Vreau apă | → ↑ · ↑ ↑ |
-| Vreau să ascult muzică | → ↑ · → ↑ · ← ↑ |
-| Am nevoie de ajutor | ↑ ↑ · ← ↑ · ↑ ↑ · ↑ ↑ |
-| Zar, literă cu literă | ↓ ↓ ↑ · ↑ ← ↑ · → ← → |
-
-**Spațiu** se află la ↓ ↑. **Șterge** se află la ↓ ← și anulează ultima introducere, inclusiv o completare întreagă. După reîncărcare șterge câte un caracter. Dintr-un grup deschis poți reveni la alfabet urmând opțiunea **Înapoi**. După prima alegere de grup ajungi acolo cu ↓ ↓.
-
-**Semnele** sunt la ↓ ↓, apoi stânga pentru punct, virgulă și semnul întrebării. La dreapta găsești celelalte semne, **Mesaj nou** cu confirmare și **Pauză**. În pauză doar ↑ reia scrierea. **Oprește camera** oprește captarea.
+**Semnele** sunt la ↓ ↓ →. Alege ↑ pentru punct, virgulă și semnul întrebării sau ← pentru exclamare, cratimă și puncte de suspensie. La → găsești **Mesaj nou** cu confirmare și **Pauză**. În pauză doar ↑ reia scrierea. **Oprește camera** oprește captarea.
 
 ## Date și funcționare
 
 - Imaginea camerei este analizată local prin MediaPipe. Aplicația nu salvează înregistrări și nu folosește microfonul.
 - Ciorna, reglajele și valorile de calibrare sunt stocate în browser. Ciorna se poate vedea la redeschidere de pe același profil. Dacă browserul refuză salvarea, apare un avertisment.
-- Sugestiile folosesc câteva continuări uzuale în română, cuvintele din mesajul curent și un [dicționar local cu 20.000 de forme](vendor/ro/NOTICE.md). Lista provine din subtitrări și poate conține greșeli. Alegerea finală îi aparține întotdeauna celui care scrie.
+- Tastatura nu încarcă dicționare și nu propune cuvinte sau fraze.
 - După încărcarea resurselor și a modelului, aplicația poate funcționa offline. Prima deschidere și prima probă cu camera se fac cu internet.
 - Pentru alte detalii vezi [analiza comparativă](ANALIZA.md).
 
@@ -50,6 +50,6 @@ Poți exersa imediat, fără cameră, atingând zonele sau folosind săgețile d
 
 Site static, fără etapă de compilare. Rulează `npm run serve` și deschide [localhost](http://localhost:8765/). Browserul permite camera pe localhost sau pe o adresă HTTPS. Pe telefon este necesară o versiune servită prin HTTPS.
 
-Rulează `npm test` pentru suitele de teste. `tests/keyboard.test.js` verifică scrierea, predicțiile, corectarea, calibrarea și semnalele simulate. Timpii reali și confortul trebuie verificați pe dispozitivul folosit.
+Rulează `npm test` pentru suitele de teste. `tests/keyboard.test.js` verifică traseele celor 31 de litere, corectarea, calibrarea și semnalele simulate. Timpii reali și confortul trebuie verificați pe dispozitivul folosit.
 
-Interfața pornește din `js/app.js`. `js/keyboard.js` gestionează alfabetul și completările, iar `js/camera.js` leagă calibrarea și camera de aceleași patru direcții. Modulele experimentale anterioare nu se încarcă în aplicație și nu intră în lista offline. La publicare actualizează versiunea din `js/config.js` și `sw.js` împreună.
+Interfața pornește din `js/app.js`. `js/keyboard.js` gestionează alfabetul și editarea, iar `js/camera.js` leagă calibrarea și camera de aceleași patru direcții. Modulele experimentale anterioare nu se încarcă în aplicație și nu intră în lista offline. La publicare actualizează versiunea din `js/config.js` și `sw.js` împreună.

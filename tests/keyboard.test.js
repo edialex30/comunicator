@@ -1,96 +1,110 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { Keyboard, Predictor, DIRECTIONS } from '../js/keyboard.js';
+import { Keyboard, DIRECTIONS } from '../js/keyboard.js';
 import { directionInput, validPoses } from '../js/camera.js';
 import { GuidedMovementCalibration } from '../js/movements.js';
 import { Pipeline } from '../js/detection/pipeline.js';
 
-const words = readFileSync(new URL('../vendor/ro/words.txt', import.meta.url), 'utf8').trim().split(/\s+/u);
-const index = new Predictor(words);
 const arrows = { '↑': 'up', '←': 'left', '→': 'right', '↓': 'down' };
 function type(board, path) {
   for (const arrow of path) board.select(arrows[arrow]);
   return board.text;
 }
 
-test('doar patru direcții, fiecare din cele 31 de litere are exact un drum de trei alegeri', () => {
+test('toate cele 31 de litere au un singur traseu, cu două sau trei alegeri', () => {
   const alphabet = 'AĂÂBCDEFGHIÎJKLMNOPQRSȘTȚUVWXYZ';
   assert.deepEqual(DIRECTIONS, Object.values(arrows));
-  const letters = new Map();
-  for (const a of DIRECTIONS) for (const b of DIRECTIONS) for (const c of DIRECTIONS) {
-    const board = new Keyboard('', index);
-    board.select(a);
-    board.select(b);
-    if (board.atHome) continue;
-    if (board.select(c) === 'letter') {
-      assert.ok(board.atHome);
-      assert.equal(letters.has(board.text), false);
-      letters.set(board.text, [a,b,c]);
+  const paths = new Map();
+  const root = new Keyboard();
+  assert.equal(root.items.map(item => item.label).join(''), alphabet);
+  for (const [i, a] of DIRECTIONS.entries()) {
+    const group = root.items[i];
+    for (const b of DIRECTIONS) {
+      const first = new Keyboard();
+      first.select(a);
+      first.select(b);
+      for (const c of first.atHome ? [null] : DIRECTIONS) {
+        const board = new Keyboard();
+        const path = c ? [a, b, c] : [a, b];
+        let action;
+        for (const direction of path) action = board.select(direction);
+        if (action !== 'letter') continue;
+        assert.ok(board.atHome);
+        assert.equal(board.text.length, 1);
+        assert.ok(group.label.includes(board.text));
+        assert.equal(paths.has(board.text), false);
+        assert.equal(path.length, group.direct?.includes(board.text) ? 2 : 3);
+        paths.set(board.text, path);
+      }
     }
   }
-  assert.equal(letters.size, 31);
-  const board = new Keyboard('', index);
-  for (const letter of alphabet) {
-    for (const direction of letters.get(letter)) board.select(direction);
+  assert.equal(paths.size, 31);
+  const board = new Keyboard();
+  for (const char of alphabet) {
+    for (const dir of paths.get(char)) board.select(dir);
   }
   assert.equal(board.text, 'A' + alphabet.slice(1).toLocaleLowerCase('ro'));
 });
 
-test('completările sunt vizibile înainte de alegere și acceptate doar explicit', () => {
-  for (const predictor of [index, new Predictor()]) {
-    const board = new Keyboard('', predictor);
-    for (const [dir, preview] of [['right','Vreau'],['right','să ascult'],['left','muzică']]) {
-      const before = board.text;
-      assert.equal(board.items[DIRECTIONS.indexOf(dir)].hint, preview);
-      board.select(dir);
-      assert.equal(board.text, before);
-      assert.equal(board.items[0].label, preview);
-      assert.equal(board.select('up'), 'word');
-    }
-    assert.equal(board.text, 'Vreau să ascult muzică ');
-    assert.equal(type(board, '↓←'), 'Vreau să ascult ');
-    assert.equal(type(board, '↓←'), 'Vreau ');
-    assert.equal(type(board, '↑↑'), 'Vreau apă ');
-  }
-  assert.equal(type(new Keyboard(), '↑↑←↑↑↑↑↑'), 'Am nevoie de ajutor ');
-});
-
-test('predicții românești cu diacritice, prefix păstrat și anulare într-un pas', () => {
-  assert.equal(new Set(words).size, 20000);
-  const board = new Keyboard('Îți ', index);
-  assert.equal(type(board, '←↑'), 'Îți mulțumesc ');
-  const began = new Keyboard('Vreau să ascult mu', index);
-  // Z se află în zona de editare și se poate scrie exact.
-  assert.equal(type(began, '↓↓↑'), 'Vreau să ascult muz');
-  assert.equal(type(began, '←↑'), 'Vreau să ascult muzică ');
-  assert.equal(type(began, '↓←'), 'Vreau să ascult muz');
-  const unknown = new Keyboard('Xq', new Predictor());
-  assert.equal(type(unknown, '↑↑'), 'Xq');
-  assert.ok(unknown.atHome);
-});
-
-test('un cuvânt fără predicții, semne, spațiu și început de propoziție', () => {
+test('scurtăturile A E I R T rămân fixe indiferent de text', () => {
   const board = new Keyboard();
-  assert.equal(type(board, '↓↓↑↑←↑→←→'), 'Zar');
+  const layout = structuredClone(board.items);
+  for (const [path, letter] of [['↑↑','A'], ['↑↓','e'], ['←↑','i'], ['→↑','r'], ['→↓','t']]) {
+    const before = board.text;
+    assert.equal(type(board, path), before + letter);
+    assert.deepEqual(board.items, layout);
+  }
+  assert.equal(type(board, '↓←'), 'Aeir');
+  assert.equal(type(board, '↓↑→↓↑↑→↓↑↑'), 'Aeir tata');
+});
+
+test('nicio alegere de literă nu completează cuvinte sau spații, chiar la o ciornă veche', () => {
+  for (const text of ['', 'Vreau ', 'Vreau să ascult mu', 'Îți ', 'Nume propriu']) {
+    const board = new Keyboard(text);
+    assert.equal(type(board, '↑↓'), text + (text ? 'e' : 'E'));
+    assert.equal(type(board, '↓←'), text);
+    assert.equal(type(board, '→→←'), text + (text ? 'ș' : 'Ș'));
+  }
+});
+
+test('primele trei litere ale oricărui trio se aleg la stânga, sus și dreapta', () => {
+  for (const a of DIRECTIONS) {
+    const group = new Keyboard();
+    group.select(a);
+    for (const [i, item] of group.items.entries()) {
+      if (item.action !== 'trio') continue;
+      const board = new Keyboard();
+      board.select(a);
+      board.select(DIRECTIONS[i]);
+      assert.equal([1, 0, 2].map(n => board.items[n].label).join(''), item.label);
+      assert.equal(board.select('down'), 'home');
+      assert.equal(board.text, '');
+    }
+  }
+});
+
+test('litere rare, diacritice, spațiu, semne și început de propoziție', () => {
+  const board = new Keyboard();
+  assert.equal(type(board, '↓↓↑↑↑→↑'), 'Zar');
   assert.equal(type(board, '↓↑↓↑'), 'Zar ');
-  assert.equal(type(board, '↓↓←↑'), 'Zar. ');
+  assert.equal(type(board, '↓↓→↑←'), 'Zar. ');
   assert.equal(type(board, '→→←'), 'Zar. Ș');
-  assert.equal(type(board, '→↓↑'), 'Zar. Șț');
+  assert.equal(type(board, '→→↑'), 'Zar. Șț');
   assert.equal(type(board, '↓←'), 'Zar. Ș');
+  assert.equal(type(board, '↓↓←↓→→'), 'Zar. Șyx');
 });
 
 test('se poate reveni din toate grupurile, confirma și recupera un mesaj întreg', () => {
-  const board = new Keyboard('Test', index);
+  const board = new Keyboard('Test');
   for (const group of DIRECTIONS) {
     board.select(group);
-    assert.equal(type(board, '↓↓'), 'Test');
+    assert.equal(type(board, '→↓'), 'Test');
     assert.ok(board.atHome);
   }
-  assert.equal(type(board, '↓↓→←↑'), 'Test');
-  assert.equal(type(board, '↓↓→←→'), '');
+  assert.equal(type(board, '↓↓→→←↑'), 'Test');
+  assert.equal(type(board, '↓↓→→←→'), '');
   assert.equal(type(board, '↓←'), 'Test');
-  assert.equal(type(board, '↓↓→→←→↓↓'), 'Test');
+  assert.equal(type(board, '↓↓→→→←→↓↓'), 'Test');
   assert.equal(board.title, 'Pauză');
   board.select('up');
   assert.ok(board.atHome);
@@ -120,7 +134,7 @@ test('calibrarea salvabilă cere două laturi diferite și ambele direcții vert
 
 function simulation(ms = 400) {
   const input = directionInput(calibration(), ms);
-  const board = new Keyboard('', index);
+  const board = new Keyboard();
   const events = [];
   let time = 0;
   function send(values = {}, duration = 100) {
@@ -140,12 +154,12 @@ test('o singură selecție pe mișcare, inclusiv la menținere, pe toate duratel
     sim.send(pose.left, ms-50);
     sim.send();
     assert.equal(sim.events.length, 0);
-    for (const dir of ['right','up','right','up','left','up']) {
+    for (const dir of ['right','down','up','up','right','down','up','up']) {
       sim.send(pose[dir], ms+850);
       sim.send();
     }
-    assert.equal(sim.events.length, 6);
-    assert.equal(sim.board.text, 'Vreau să ascult muzică ');
+    assert.equal(sim.events.length, 8);
+    assert.equal(sim.board.text, 'Tata');
   }
 });
 
@@ -180,9 +194,9 @@ test('traseul camerei transmite pozițiile ochilor și capului la tastatură', (
     if (dir) sim.board.select(dir);
   });
   let t = 0;
-  for (const values of [center, pose.right, center, pose.up, center, pose.up, center, pose.up]) {
+  for (const values of [center, pose.up, center, pose.left, center, pose.left, center, pose.right, center, pose.up]) {
     const { nose, iris } = { ...center, ...values };
     for(let i=0; i<12; i++) pipeline._handle(t+=50, true, { nose, irisL: iris, irisR: iris, bsL: 0, bsR: 0 });
   }
-  assert.equal(sim.board.text, 'Vreau apă ');
+  assert.equal(sim.board.text, 'Ăr');
 });

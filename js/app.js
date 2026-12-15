@@ -1,4 +1,4 @@
-import { Keyboard, Predictor, DIRECTIONS } from './keyboard.js';
+import { Keyboard } from './keyboard.js';
 import { Camera, validPoses } from './camera.js';
 import { installNetGuard } from './netguard.js';
 import { load, save, readDraft, saveDraft } from './store.js';
@@ -47,16 +47,20 @@ function updateKey(key, index) {
     key.setAttribute('aria-label', labels[index]);
     return;
   }
-  const alphabet = ['group', 'trio', 'edit'].includes(item.action);
-  key.classList.toggle('long', item.label.length > 10);
-  key.classList.toggle('extra-long', item.label.length > 15);
-  face.classList.toggle('alphabet', alphabet);
-  if (alphabet) face.replaceChildren(...[...item.label].map(c => span('', c)));
-  else face.textContent = item.label;
-  const detail = item.action === 'trio' && index === 3 ? '↓ încă o dată pentru Înapoi' : item.hint;
+  const grouped = ['group', 'trio', 'edit', 'more', 'symbols'].includes(item.action);
+  face.classList.toggle('alphabet', grouped);
+  if (grouped) {
+    const rows = item.rows || [item.label];
+    face.replaceChildren(...rows.map(row => {
+      const line = span('letter-row');
+      for (const char of row) line.append(span(item.direct?.includes(char) ? 'direct' : '', char));
+      return line;
+    }));
+  } else face.textContent = item.label;
+  const detail = item.action === 'trio' && index === 2 ? 'sau Înapoi' : item.hint;
   hint.textContent = detail;
-  const note = detail && item.action === 'group' ? 'Sugestie ' + detail : detail;
-  key.setAttribute('aria-label', [labels[index], alphabet ? [...item.label].join(' ') : item.label, note].filter(Boolean).join(', '));
+  const label = grouped ? [...item.label].join(' ') : item.label;
+  key.setAttribute('aria-label', [labels[index], label, detail].filter(Boolean).join(', '));
 }
 
 function render() {
@@ -158,21 +162,6 @@ document.addEventListener('keydown', event => {
 
 render();
 
-// Nu schimbăm o opțiune deja deschisă dacă lista ajunge între două gesturi.
-async function dictionary() {
-  try {
-    const response = await fetch(new URL('../vendor/ro/words.txt', import.meta.url));
-    if (!response.ok) return;
-    board.predictor = new Predictor((await response.text()).trim().split(/\s+/u));
-    if (board.atHome && !camera.input?.held) {
-      board.home();
-      render();
-    }
-  } catch {
-    // Alfabetul și vocabularul scurt sunt disponibile și fără fișier.
-  }
-}
-dictionary();
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

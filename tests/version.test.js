@@ -33,7 +33,11 @@ test('lista offline include exact modulele noii aplicații, inclusiv camera înc
   assert.ok(expected.has('js/app.js') && expected.has('js/detection/pipeline.js'));
   assert.ok(expected.has('vendor/mediapipe/vision_bundle.mjs'));
   assert.deepEqual(actual, expected);
-  assert.match(sw, /'vendor\/ro\/words.txt'/);
+  assert.doesNotMatch(sw, /vendor\/ro\//);
+  for (const file of expected) {
+    if (!file.startsWith('js/')) continue;
+    assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /vendor\/ro\/|\bPredictor\b/);
+  }
 });
 
 test('versiunea din sw.js e aceeași cu cea din config.js', () => {

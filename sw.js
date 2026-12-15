@@ -3,7 +3,7 @@
 // - MediaPipe și modelul feței (mari, nu se schimbă): direct din memorie.
 // O versiune nouă se folosește la următoarea deschidere, niciodată în timp ce el scrie.
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const SHELL = `comunicator-shell-${VERSION}`;
 const ASSETS = 'comunicator-assets-mediapipe-1.2.3';
 
@@ -16,7 +16,6 @@ const SHELL_FILES = [
   'js/camera.js',
   'js/keyboard.js',
   'js/store.js',
-  'vendor/ro/words.txt',
   'js/movements.js',
   'js/log.js',
   'js/netguard.js',
@@ -73,17 +72,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith('/vendor/ro/words.txt')) {
-    event.respondWith(cacheFirst(req, SHELL));
-  } else if (url.pathname.includes('/vendor/') || url.pathname.includes('/models/')) {
+  if (url.pathname.includes('/vendor/mediapipe/') || url.pathname.includes('/models/')) {
     event.respondWith(cacheFirst(req));
   } else {
     event.respondWith(networkFirst(req));
   }
 });
 
-async function cacheFirst(req, name = ASSETS) {
-  const cache = await caches.open(name);
+async function cacheFirst(req) {
+  const cache = await caches.open(ASSETS);
   const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
   const res = await fetch(req);
