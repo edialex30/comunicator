@@ -159,13 +159,12 @@ export class MovementInput {
   get progress() {
     return this.held ? (this.last - this.since) / this.settings.holdMs[this.held] : 0;
   }
-  update(frame) {
+  track(frame) {
     if (!frame.face || !frame.values || !Number.isFinite(frame.t) || frame.t <= this.last ||
         (this.settings.ignoreClosed && frame.values.bs >= .75)) {
       this.reset();
       return;
     }
-    if (frame.t - this.last > 400) this.reset();
     this.last = frame.t;
     if (!this.ids.length) return;
     const levels = this.ids.map(id => {
@@ -191,6 +190,11 @@ export class MovementInput {
       this.held = above[0];
       this.since = frame.t;
     }
+    return this.held;
+  }
+  update(frame) {
+    if (frame.t - this.last > 400) this.reset();
+    if (!this.track(frame)) return;
     if (frame.t - this.since < this.settings.holdMs[this.held]) return;
     const action = this.settings.bindings[this.held];
     this.ready = false;

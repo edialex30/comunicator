@@ -1,7 +1,7 @@
 {
   "name": "Comunicator",
   "short_name": "Comunicator",
-  "description": "Scrie în română privind literele de pe ecran.",
+  "description": "Privește litera dorită și clipește de două ori ca să o alegi.",
   "lang": "ro",
   "dir": "ltr",
   "start_url": "./",

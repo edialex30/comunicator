@@ -4,6 +4,7 @@ import { load, save } from './store.js';
 import { WakeLock } from './wakelock.js';
 import { GazeCalibration, readEyes } from './detection/gaze.js';
 import { GazeInput } from './detection/fixation.js';
+import { DoubleBlinkInput } from './detection/double-blink.js';
 
 const instructions = {
   center: 'Privește drept înainte',
@@ -29,21 +30,21 @@ export function validPoses(p) {
   });
 }
 
-export function directionInput(poses, ms) {
-  return new MovementInput({
+export function directionInput(poses, gapMs) {
+  const tracker = new MovementInput({
     bindings: { up: 'up', left: 'left', right: 'right', down: 'down', blink: 'off' },
-    holdMs: { up: ms, down: ms, left: ms, right: ms },
-    triggerPct: 60, releasePct: 30, neutralMs: 70, ignoreClosed: true,
+    triggerPct: 60, releasePct: 30, neutralMs: 70,
   }, poses);
+  return new DoubleBlinkInput(tracker, gapMs);
 }
 
 export class Camera {
-  constructor({ select, status, progress, setActive, duration, layout, enlarge, setZones }) {
+  constructor({ select, status, progress, setActive, blinkGap, layout, enlarge, setZones }) {
     this.select = select;
     this.status = status;
     this.progress = progress;
     this.setActive = setActive;
-    this.duration = duration;
+    this.blinkGap = blinkGap;
     this.layout = layout;
     this.enlarge = enlarge;
     this.setZones = setZones;
@@ -154,9 +155,9 @@ export class Camera {
     this.guide = null;
     if (this.gaze) {
       this.setZones(this.model.axes);
-      this.input = new GazeInput(this.model, this.duration(), this.enlarge());
+      this.input = new GazeInput(this.model, this.blinkGap(), this.enlarge());
       this.input.setLayout(this.layout());
-    } else this.input = directionInput(this.poses, this.duration());
+    } else this.input = directionInput(this.poses, this.blinkGap());
     this.dialog.close();
     this.preview.getContext('2d')?.clearRect(0, 0, this.preview.width, this.preview.height);
     this.status(this.gaze ? '' : 'Privește înainte');

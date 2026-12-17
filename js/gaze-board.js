@@ -27,9 +27,8 @@ export function zoneGrid(editor, axes, pair) {
     options.length > 2 ? [options.slice(0, 2), options.slice(2)] : [options.slice(0, 1), options.slice(1)];
   const keys = groups.map((dirs, i) => {
     const items = dirs.map(d => editor.items[DIRECTIONS.indexOf(d)]);
-    const slow = items.length === 1 && (items[0].action === 'clear' || items[0].label === 'Continuă');
     return {
-      id: 'zone' + i, dirs, items, slow, x: (i % cols + .5) / cols, y: (Math.floor(i / cols) + .5) / rows,
+      id: 'zone' + i, dirs, items, x: (i % cols + .5) / cols, y: (Math.floor(i / cols) + .5) / rows,
       w: 1 / cols, h: 1 / rows,
     };
   });

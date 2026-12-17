@@ -39,7 +39,7 @@ test('orice tastă poate fi mărită la margine sau în centru, fără duplicate
 });
 
 // Geometrie sintetică în pixeli. Deplasăm ambii iriși, fără a muta capul.
-function landmarks(x, y, angle = 0, scale = 1) {
+function landmarks(x, y, angle = 0, scale = 1, lid = 9) {
   const lm = Array.from({ length: 478 }, () => ({ x: .5, y: .5 }));
   const c = Math.cos(angle) * scale, s = Math.sin(angle) * scale;
   function put(i, dx, dy) {
@@ -48,14 +48,14 @@ function landmarks(x, y, angle = 0, scale = 1) {
   put(1, 0, 72);
   for (const [cx, left, right, iris, tops, bottoms] of [
     [-80, 33, 133, 468, [160,159,158], [144,145,153]],
-    [80, 362, 263, 473, [385,386,387], [373,374,380]],
+    [80, 362, 263, 473, [385,386,387], [380,374,373]],
   ]) {
     put(left, cx - 30, 0);
     put(right, cx + 30, 0);
     put(iris, cx + 60 * x, 60 * y);
     for (let k = 0; k < 3; k++) {
-      put(tops[k], cx + 15 * (k - 1), -9);
-      put(bottoms[k], cx + 15 * (k - 1), 9);
+      put(tops[k], cx + 15 * (k - 1), -lid);
+      put(bottoms[k], cx + 15 * (k - 1), lid);
     }
   }
   return lm;
@@ -87,7 +87,9 @@ function sample({ x, y }, t, mirror = 1) {
   };
 }
 
-const frame = (t, gaze) => ({ t, face: !!gaze, feats: { gaze } });
+const frame = (t, gaze) => ({ t, face: !!gaze, feats: gaze && {
+  gaze, bsL: gaze.blink, bsR: gaze.blink, earL: gaze.open, earR: gaze.open,
+} });
 
 function calibrate({ area = layout(), mirror = 1, bias = 0, constant = false } = {}) {
   const guide = new GazeCalibration(area);
@@ -131,8 +133,8 @@ test('de la reperele camerei până la literă, fără scoruri auxiliare de priv
   const area = layout(true);
   const guide = new GazeCalibration(area);
   let t = 0;
-  const gazeAt = ({ x, y }) => {
-    const lm = landmarks(-.08 * (x - .5), .082 * (y - .5));
+  const gazeAt = ({ x, y }, closed = false) => {
+    const lm = landmarks(-.08 * (x - .5), .082 * (y - .5), 0, 1, closed ? 2 : 9);
     const feats = extractFeatures(lm, {}, 1280, 720);
     return { t: t += 50, face: true, feats };
   };
@@ -143,8 +145,8 @@ test('de la reperele camerei până la literă, fără scoruri auxiliare de priv
   const editor = new Keyboard();
   for (const id of 'ȘTIU') {
     const key = area.keys.find(k => k.id === id);
-    for (let i = 0; i < 24; i++) {
-      const label = input.update(gazeAt(key));
+    for (let i = 0; i < 28; i++) {
+      const label = input.update(gazeAt(key, [18, 19, 24, 25].includes(i)));
       if (label) editor.apply({ action: 'letter', label });
     }
   }
@@ -169,29 +171,41 @@ test('la calibrare se ignoră deplasarea inițială, clipirile și cadrele lips�
   assert.ok(!readEyes(frame(0, { ...eyes, open: .05 })).eyes);
 });
 
-function simulate({ area = layout(), mirror = 1, ms = 400, enlarge = false } = {}) {
+function simulate({ area = layout(), mirror = 1, ms = 650, enlarge = false } = {}) {
   const input = new GazeInput(calibrate({ area, mirror }), ms, enlarge);
   input.setLayout(area);
   const events = [];
   let t = 0;
-  function look(point, duration, override = {}) {
+  function look(point, duration, override = {}, signals = {}) {
     for (let elapsed = 0; elapsed < duration; elapsed += 40) {
       t += 40;
       const eyes = point && { ...sample(point, t, mirror), ...override };
-      const id = input.update(frame(t, eyes));
+      const f = frame(t, eyes);
+      if (eyes) Object.assign(f.feats, signals);
+      const id = input.update(f);
       if (id) events.push(id);
     }
   }
+  function blink(point, closed = 120, gap = 160) {
+    // Poziția citită în timpul clipirii este intenționat greșită.
+    look(rest, closed, { blink: .92, open: .07 });
+    look(point, gap);
+  }
+  function choose(point) {
+    look(point, 680);
+    blink(point);
+    blink(point);
+  }
   look(rest, 640);
-  return { input, events, look, skip: () => { t += 500; } };
+  return { input, events, look, blink, choose, skip: () => { t += 500; } };
 }
 
 test('scrie toate literele pe ambele grile, cu zgomot și camera inversată, fără revenire la centru', () => {
   for (const portrait of [false, true]) {
-    for (const ms of [250, 400, 650, 900]) {
+    for (const ms of [400, 650, 900]) {
       const area = layout(portrait);
       const sim = simulate({ area, mirror: portrait ? -1 : 1, ms });
-      for (const key of area.keys) sim.look(key, ms + 400);
+      for (const key of area.keys) sim.choose(key);
       assert.deepEqual(sim.events, area.keys.map(k => k.id));
       const editor = new Keyboard();
       for (const id of sim.events.slice(0, 31)) editor.apply({ action: 'letter', label: id });
@@ -200,68 +214,158 @@ test('scrie toate literele pe ambele grile, cu zgomot și camera inversată, fă
   }
 });
 
-test('privirea între litere, traversarea și timpul fără semnal nu se cumulează', () => {
+test('citirea liberă și o singură clipire nu selectează nimic', () => {
   const [a, b] = layout().keys;
+  const sim = simulate();
+  sim.look(a, 10000);
+  assert.equal(sim.input.held, 'A');
+  assert.equal(sim.input.progress, 0);
+  sim.blink(a);
+  assert.equal(sim.input.held, 'A');
+  assert.equal(sim.input.progress, .5);
+  sim.look(a, 2000);
+  assert.equal(sim.input.progress, 0);
+  sim.blink(a);
+  sim.look(b, 6000);
+  assert.equal(sim.input.held, b.id);
+  assert.deepEqual(sim.events, []);
+});
+
+test('numai a doua redeschidere confirmă, o a treia clipire nu repetă litera', () => {
+  const [a] = layout().keys;
+  const sim = simulate();
+  sim.look(a, 1200);
+  sim.blink(a);
+  sim.look(rest, 120, { blink: .95, open: .04 });
+  assert.deepEqual(sim.events, []);
+  sim.look(a, 40);
+  assert.deepEqual(sim.events, ['A']);
+  sim.blink(a);
+  sim.look(a, 2600);
+  assert.deepEqual(sim.events, ['A']);
+  sim.choose(a);
+  assert.deepEqual(sim.events, ['A', 'A']);
+});
+
+test('clipirile între litere, în trecere și fără o tastă evidențiată sunt ignorate', () => {
+  const [a, b] = layout().keys;
+  const sim = simulate();
+  sim.choose({ x: (a.x + b.x) / 2, y: a.y });
+  sim.choose(rest);
+  sim.look(b, 80);
+  sim.blink(b);
+  sim.blink(b);
+  assert.deepEqual(sim.events, []);
+});
+
+test('schimbarea țintei sau pierderea semnalului întrerupe perechea', () => {
+  const area = layout();
+  const [a, b] = area.keys;
   for (const interrupt of [
-    sim => sim.look(null, 120), sim => sim.skip(), sim => sim.input.reset(),
-    sim => sim.look(a, 120, { blink: .9 }), sim => sim.look(a, 100, { yaw: .2 }),
+    sim => sim.look(null, 80), sim => { sim.skip(); sim.look(a, 40); }, sim => sim.input.reset(),
+    sim => sim.look(a, 120, { yaw: .2 }), sim => sim.look(b, 200),
+    sim => sim.look(rest, 160), sim => sim.input.setLayout(area),
+    sim => sim.look(a, 40, {}, { bsR: null, earR: null }),
   ]) {
     const sim = simulate();
-    sim.look({ x: (a.x + b.x) / 2, y: a.y }, 1200);
-    sim.look(b, 120);
-    sim.look(a, 360);
+    sim.look(a, 800);
+    sim.blink(a);
     interrupt(sim);
-    sim.look(a, 320);
+    assert.equal(sim.input.progress, 0);
+    sim.look(a, 200);
+    sim.blink(a);
     assert.deepEqual(sim.events, []);
-    sim.look(a, 1200);
+    sim.look(a, 1000);
+    sim.choose(a);
     assert.deepEqual(sim.events, ['A']);
   }
 });
 
-test('o fixare lungă cu clipiri nu repetă litera, o mutare deliberată o permite', () => {
+test('închiderea prelungită, un singur ochi și fluctuațiile pleoapelor nu confirmă', () => {
   const [a] = layout().keys;
   const sim = simulate();
-  sim.look(a, 850);
-  sim.look(null, 350);
+  for (let i = 0; i < 2; i++) {
+    sim.look(a, 400);
+    sim.look(a, 120, { blink: .96, open: .07 }, { bsR: .04, earR: .3 });
+  }
+  assert.equal(sim.input.progress, 0);
   sim.look(a, 1200);
-  sim.look(rest, 80);
-  sim.look(a, 1300);
-  assert.deepEqual(sim.events, ['A']);
-  sim.look(rest, 300);
-  sim.look(a, 750);
-  assert.deepEqual(sim.events, ['A', 'A']);
+  sim.blink(a, 560);
+  sim.blink(a);
+  sim.look(a, 1200);
+  sim.blink(a, 80, 40);
+  sim.blink(a);
+  assert.deepEqual(sim.events, []);
 });
 
-test('reluarea și ștergerea mesajului cer timp suplimentar chiar la viteza maximă', () => {
+test('intervalul se măsoară între redeschidere și începutul celei de-a doua clipiri', () => {
+  const [a] = layout().keys;
+  for (const [ms, gap, expected] of [[400, 440, []], [650, 440, ['A']], [650, 760, []], [900, 760, ['A']]]) {
+    const sim = simulate({ ms });
+    sim.look(a, 600);
+    sim.blink(a, 120, gap);
+    sim.blink(a, 320);
+    assert.deepEqual(sim.events, expected);
+  }
+});
+
+test('clipiri rapide cu pleoapele în mișcare la 15, 24 și 30 de cadre pe secundă', () => {
+  const area = layout(true);
+  const [a] = area.keys;
+  for (const fps of [15, 24, 30]) {
+    const input = new GazeInput(calibrate({ area }));
+    input.setLayout(area);
+    let t = 0;
+    const events = [];
+    function feed(count, blink = .04, open = .3) {
+      for (let i = 0; i < count; i++) {
+        t += 1000 / fps;
+        const eyes = { ...sample(blink > .3 ? rest : a, t), blink, open };
+        const id = input.update(frame(t, eyes));
+        if (id) events.push(id);
+      }
+    }
+    feed(fps);
+    for (let i = 0; i < 2; i++) {
+      feed(1, .44, .17);
+      feed(1, .85, .09);
+      feed(4);
+    }
+    assert.deepEqual(events, ['A'], fps + ' fps');
+  }
+});
+
+test('reluarea și ștergerea mesajului cer fiecare două clipiri noi', () => {
   for (const id of ['resume', 'clear']) {
-    const sim = simulate({ ms: 250 });
+    const sim = simulate({ ms: 400 });
     const area = layout(false, id === 'resume' ? 'paused' : 'confirm');
     const key = area.keys.find(k => k.id === id);
     sim.input.setLayout(area);
-    sim.look(key, 1200);
+    sim.look(key, 3200);
+    sim.blink(key);
     assert.deepEqual(sim.events, []);
-    sim.look(key, 500);
+    sim.blink(key);
     assert.deepEqual(sim.events, [id]);
   }
 });
 
-test('pe grila mărită se alege vecinul dorit și o privire nemișcată nu scrie după revenire', () => {
+test('mărirea și alegerea literei mărite necesită perechi separate de clipiri', () => {
   const area = layout();
   const sim = simulate({ area, enlarge: true });
   const a = area.keys[9];
-  sim.look(a, 450);
+  sim.choose(a);
   assert.deepEqual(sim.events, [a.id]);
   const zoom = layout(false, 'zoom', a.id);
   sim.input.setLayout(zoom);
   sim.look(a, 1500);
   assert.equal(sim.events.length, 1);
   const next = zoom.keys[5];
-  sim.look(next, 800);
+  sim.choose(next);
   assert.deepEqual(sim.events, [a.id, next.id]);
   sim.input.setLayout(area);
   sim.look(next, 1800);
   assert.equal(sim.events.length, 2);
-  sim.look(area.keys[0], 800);
+  sim.choose(area.keys[0]);
   assert.equal(sim.events[2], 'A');
 });
 
@@ -340,32 +444,44 @@ test('un semnal constant sau numai mișcarea capului nu declanșează nici modul
   }
 });
 
-test('ultimul punct de verificare nu poate activa o zonă, iar o clipire nu repetă alegerea', () => {
+test('fiecare grup cere o pereche nouă de clipiri, chiar în aceeași zonă', () => {
   const model = mobileCalibration(() => ({ x: .025, lookX: 0 })).fallback;
   const input = new GazeInput(model, 400);
   const editor = new Keyboard();
-  const show = pair => input.setLayout({ page: 'zones', keys: zoneGrid(editor, model.axes, pair).keys });
+  let keys;
+  const show = pair => {
+    keys = zoneGrid(editor, model.axes, pair).keys;
+    input.setLayout({ page: 'zones', keys });
+  };
   show();
   const events = [];
   let t = 0;
-  function look(y, frames) {
+  function look(y, frames, closed = false) {
     for (let i = 0; i < frames; i++) {
       t += 40;
-      const id = input.update(frame(t, y && sample({ x: .5, y }, t)));
+      const eyes = sample({ x: .5, y }, t);
+      const id = input.update(frame(t, closed ? { ...eyes, blink: .92, open: .07 } : eyes));
       if (id) {
         events.push(id);
-        const key = input.keys.find(k => k.id === id);
+        const key = keys.find(k => k.id === id);
         if (key.dirs.length > 1) show(key.dirs);
         else { editor.select(key.dirs[0]); show(); }
       }
     }
   }
   look(.16, 60);
+  look(.16, 3, true);
+  look(.16, 4);
+  look(.16, 3, true);
+  look(.16, 4);
   assert.deepEqual(events, []);
+  look(.5, 15);
   for (let i = 1; i <= 4; i++) {
-    look(.5, 15);
-    look(.24, 28);
-    look(null, 5);
+    look(.24, 100);
+    look(.24, 3, true);
+    look(.24, 4);
+    assert.equal(events.length, i - 1);
+    look(.24, 3, true);
     look(.24, 20);
     assert.equal(events.length, i);
   }

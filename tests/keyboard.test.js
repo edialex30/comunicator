@@ -132,31 +132,46 @@ test('calibrarea salvabilă cere două laturi diferite și ambele direcții vert
   assert.ok(!validPoses({ ...poses, up: { ...poses.up, span: Infinity } }));
 });
 
-function simulation(ms = 400) {
+function simulation(ms = 650) {
   const input = directionInput(calibration(), ms);
   const board = new Keyboard();
   const events = [];
   let time = 0;
   function send(values = {}, duration = 100) {
     for (let d=0; d<=duration; d+=50) {
-      const dir = input.update({ t: time+=50, face: !!values, values: { ...center, ...values } });
+      const sample = { ...center, ...values };
+      const feats = { bsL: sample.bs, bsR: sample.bs };
+      const dir = input.update({ t: time+=50, face: !!values, values: sample, feats });
       if (dir) { events.push(dir); board.select(dir); }
     }
   }
-  return { input, events, board, send, gap: () => { time+=500; } };
+  function blink(dir) {
+    send({ ...pose.down, bs: .94 });
+    send(pose[dir]);
+  }
+  return { input, events, board, send, blink, gap: () => { time+=500; } };
 }
 
-test('o singură selecție pe mișcare, inclusiv la menținere, pe toate duratele', () => {
-  for (const ms of [250, 400, 650, 900]) {
+test('fiecare direcție se confirmă doar prin două clipiri, la toate intervalele', () => {
+  for (const ms of [400, 650, 900]) {
     const sim = simulation(ms);
     sim.send(pose.left, 2000);
+    sim.blink('left');
+    sim.blink('left');
     sim.send();
-    sim.send(pose.left, ms-50);
+    sim.send(pose.left, 4000);
     sim.send();
     assert.equal(sim.events.length, 0);
     for (const dir of ['right','down','up','up','right','down','up','up']) {
       sim.send(pose[dir], ms+850);
-      sim.send();
+      const count = sim.events.length;
+      assert.equal(sim.input.held, dir);
+      sim.blink(dir);
+      assert.equal(sim.events.length, count);
+      sim.blink(dir);
+      sim.send(pose[dir], 750);
+      assert.equal(sim.events.length, count + 1);
+      sim.send({}, 400);
     }
     assert.equal(sim.events.length, 8);
     assert.equal(sim.board.text, 'Tata');
@@ -172,13 +187,19 @@ test('diagonalele, clipirea, repausul insuficient și întreruperile nu introduc
     const sim = simulation();
     sim.send();
     sim.send(pose.up, 300);
+    sim.blink('up');
     interrupt(sim);
+    sim.blink('up');
     sim.send(pose.up, 1000);
     assert.deepEqual(sim.events, []);
     sim.send();
     sim.send(pose.down, 400);
+    sim.blink('down');
+    sim.blink('down');
     sim.send({}, 0);
     sim.send(pose.down, 1000);
+    sim.blink('down');
+    sim.blink('down');
     assert.deepEqual(sim.events, ['down']);
   }
 });
@@ -196,7 +217,10 @@ test('traseul camerei transmite pozițiile ochilor și capului la tastatură', (
   let t = 0;
   for (const values of [center, pose.up, center, pose.left, center, pose.left, center, pose.right, center, pose.up]) {
     const { nose, iris } = { ...center, ...values };
-    for(let i=0; i<12; i++) pipeline._handle(t+=50, true, { nose, irisL: iris, irisR: iris, bsL: 0, bsR: 0 });
+    for (let i=0; i<24; i++) {
+      const blink = values !== center && [14, 15, 20, 21].includes(i) ? .9 : 0;
+      pipeline._handle(t+=50, true, { nose, irisL: iris, irisR: iris, bsL: blink, bsR: blink });
+    }
   }
   assert.equal(sim.board.text, 'Ăr');
 });

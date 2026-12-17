@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Comunicator · Scriere</title>
-  <meta name="description" content="Scrie în română cu privirea. Privește litera dorită până se umple bara.">
+  <meta name="description" content="Scrie în română cu privirea. Privește litera dorită și clipește de două ori pentru a o alege.">
   <meta name="theme-color" content="#f5f8fc">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -51,9 +51,9 @@
     <div class="guide">
       <h2 id="step" aria-live="polite">Alege o literă</h2>
       <span id="status" role="status"></span>
-      <button id="time" type="button" aria-label="Reglează timpul de selecție">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 14l3-4M10 2h4M12 2v3M18 8l2-2"/></svg>
-        <span></span>
+      <button id="time" type="button" title="Reglează pauza dintre clipiri">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+        <span>2 clipiri</span>
       </button>
     </div>
     <section id="gaze-pad" aria-labelledby="step"></section>
@@ -75,11 +75,11 @@
         <option value="simple">Cu privirea · două zone</option>
         <option value="directions">Patru direcții · ochi și cap</option>
       </select>
-      <label for="speed" id="speed-label">Cât timp privești o tastă</label>
+      <p class="blink-help">Citește în ritmul tău. Când se evidențiază opțiunea dorită, clipește de două ori ca să o alegi.</p>
+      <label for="speed">Pauza maximă între clipiri</label>
       <select id="speed">
-        <option value="250">0,25 secunde</option>
         <option value="400">0,4 secunde</option>
-        <option value="650">0,65 secunde</option>
+        <option value="650" selected>0,65 secunde</option>
         <option value="900">0,9 secunde</option>
       </select>
       <label class="tick" id="zoom-setting"><input id="enlarge" type="checkbox"> Mărește mereu tastele înainte de alegere</label>

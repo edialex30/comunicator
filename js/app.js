@@ -13,7 +13,9 @@ const sound = new Sound();
 const options = get('options');
 const mode = get('mode');
 const enlarge = get('enlarge');
-const speed = get('speed');
+const blinkGap = get('speed');
+const blinkButton = get('time');
+const blinkLabel = blinkButton.querySelector('span');
 const tone = get('tone');
 const undo = get('undo');
 const cameraButton = get('camera');
@@ -82,14 +84,14 @@ function instructions() {
       if (camera.input?.waitForRest) return 'Privește centrul ecranului';
       if (!board.atHome) return board.title;
       if (gaze.axes === 'xy') return 'Privește un grup';
-      return gaze.axes === 'y' ? 'Privește grupul de sus sau de jos' : 'Privește în stânga sau în dreapta';
+      return gaze.axes === 'y' ? 'Privește sus sau jos' : 'Privește la stânga sau la dreapta';
     case 'marks': return 'Alege un semn';
     case 'confirm': return 'Ștergi tot mesajul?';
     case 'paused': return 'Scriere în pauză';
     case 'zoom': return 'Alege tasta mărită';
     default:
       if (!camera.input) return currentMode === 'simple' ? 'Două zone · 5 puncte' : 'Scrie cu privirea';
-      return camera.input.enlarge ? 'Privește litera pentru a o mări' : 'Privește litera până se umple bara';
+      return camera.input.enlarge ? 'Alege ce vrei să mărești' : 'Privește litera dorită';
   }
 }
 
@@ -104,7 +106,6 @@ function render() {
   undo.disabled = atHome && !board.text && !board.history.length;
   undo.querySelector('span').textContent = atHome ? 'Anulează' : 'Înapoi';
   get('step').textContent = instructions();
-  get('time').querySelector('span').textContent = (Number(speed.value) / 1000).toLocaleString('ro') + ' s';
   if (!usingGaze) keys.forEach(updateKey);
 }
 
@@ -135,7 +136,7 @@ undo.onclick = () => {
 };
 
 const camera = new Camera({
-  duration: () => Number(speed.value),
+  blinkGap: () => Number(blinkGap.value),
   layout: () => gaze.layout(),
   enlarge: () => enlarge.checked,
   setZones(axes) {
@@ -149,6 +150,11 @@ const camera = new Camera({
     if (usingGaze && get('step').textContent !== instructions()) get('step').textContent = instructions();
   },
   progress(dir, progress) {
+    const pending = progress > 0;
+    if (pending !== blinkButton.classList.contains('pending')) {
+      blinkButton.classList.toggle('pending', pending);
+      blinkLabel.textContent = pending ? '1 din 2' : '2 clipiri';
+    }
     if (usingGaze) return gaze.progress(dir, progress);
     keys.forEach(key => {
       const current = dir === key.dataset.dir;
@@ -169,7 +175,6 @@ function changeMode() {
   document.body.classList.toggle('gaze', usingGaze);
   document.querySelector('.pad').hidden = usingGaze;
   gazePad.hidden = !usingGaze;
-  get('time').hidden = !usingGaze;
   board.home();
   if (usingGaze) gaze.show();
   render();
@@ -183,15 +188,14 @@ function start(recalibrate) {
 
 function showControls() {
   const tracking = mode.value !== 'directions';
-  const ms = load(tracking ? 'gazeMs' : 'directionMs', 400);
-  speed.value = String([250, 400, 650, 900].includes(ms) ? ms : 400);
-  get('speed-label').textContent = tracking ? 'Cât timp privești o tastă' : 'Cât timp menții o direcție';
+  const ms = load('blinkGapMs', 650);
+  blinkGap.value = String([400, 650, 900].includes(ms) ? ms : 650);
   get('zoom-setting').hidden = mode.value !== 'gaze' || !!camera.model?.axes;
   get('accuracy').hidden = !tracking || !camera.model;
   if (tracking && camera.model) {
     const { errorPx, zoom, axes } = camera.model;
     get('accuracy').textContent = axes ?
-      'Scrii cu ' + (axes === 'xy' ? 'patru' : 'două') + ' zone mari. Pentru a repeta o alegere, privește mijlocul și revino.' :
+      'Scrii cu ' + (axes === 'xy' ? 'patru' : 'două') + ' zone mari. Confirmă fiecare pas cu două clipiri.' :
       'Abatere medie la cele 5 puncte de verificare · ' + errorPx +
       ' px. ' + (zoom ? 'Mărire automată pentru precizie.' : 'Selecție directă disponibilă.');
   }
@@ -200,7 +204,7 @@ function showControls() {
 }
 
 cameraButton.onclick = () => camera.pipeline ? camera.stop() : start(false);
-get('time').onclick = get('settings').onclick = () => {
+blinkButton.onclick = get('settings').onclick = () => {
   camera.reset();
   get('off').hidden = !camera.pipeline;
   options.returnValue = '';
@@ -239,7 +243,7 @@ options.onclose = () => {
 };
 get('calibrate').onclick = () => options.close('calibrate');
 get('off').onclick = () => options.close('off');
-speed.onchange = () => save(mode.value === 'directions' ? 'directionMs' : 'gazeMs', Number(speed.value));
+blinkGap.onchange = () => save('blinkGapMs', Number(blinkGap.value));
 enlarge.onchange = () => save('alwaysEnlarge', enlarge.checked);
 tone.onchange = () => {
   save('directionTone', tone.checked);

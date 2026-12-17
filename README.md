@@ -1,12 +1,14 @@
 # Comunicator
 
-Tastatură cu toate cele 31 de litere ale alfabetului românesc. Poți scrie privind literele sau atingându-le. În **Reglaje** găsești și tastatura cu patru direcții. Mesajul se păstrează la schimbarea modului.
+Tastatură cu toate cele 31 de litere ale alfabetului românesc. Poți scrie cu privirea sau prin atingere. În **Reglaje** găsești și tastatura cu patru direcții. Mesajul se păstrează la schimbarea modului.
+
+**Cu camera pornită, fiecare alegere se confirmă prin două clipiri.** Poți citi cât dorești. Când se evidențiază grupul, litera sau comanda dorită, clipește de două ori cu ambii ochi. După prima clipire apare **1 din 2**. La a doua redeschidere a ochilor, aplicația confirmă alegerea. La calibrare este suficient să urmărești punctele.
 
 ## Scriere cu privirea
 
 ### Varianta scurtă pentru telefon
 
-Deschide [Două zone · 5 puncte](https://edialex30.github.io/comunicator/?mod=simplu) sau alege **Reglaje → Cum scrii → Cu privirea · două zone**. Sprijină telefonul vertical, pornește camera și urmărește cele cinci puncte. Privește grupul de sus sau pe cel de jos până se umple bara. Repetă până rămâne litera dorită. Pentru a alege din nou aceeași zonă, privește puțin mesajul din mijloc și revino. Pe orizontală, cele două zone sunt în stânga și în dreapta.
+Deschide [Două zone · 5 puncte](https://edialex30.github.io/comunicator/?mod=simplu) sau alege **Reglaje → Cum scrii → Cu privirea · două zone**. Sprijină telefonul vertical, pornește camera și urmărește cele cinci puncte. Privește grupul de sus sau pe cel de jos. Când se colorează în albastru, clipește de două ori. Repetă pentru fiecare grup și pentru litera finală. Dacă vrei să alegi din nou aceeași zonă, poți păstra privirea acolo. Pe orizontală, cele două zone sunt în stânga și în dreapta.
 
 Această variantă cere mai multe alegeri pe literă. Este utilă când camera distinge direcția privirii, dar confundă literele vecine. Poți trece oricând la [modul automat](https://edialex30.github.io/comunicator/?mod=automat).
 
@@ -14,18 +16,18 @@ Această variantă cere mai multe alegeri pe literă. Este utilă când camera d
 
 1. Așază ecranul pe un suport stabil, cu fața spre cameră și lumina din față. Apasă **Pornește camera** și permite accesul.
 2. Ține capul cât mai nemișcat. Privește centrul punctului albastru până se mută. Urmărește-l în fiecare poziție, fără să apeși nimic. Primele nouă puncte calibrează privirea. Ultimele cinci verifică precizia. Dacă un singur punct nu trece verificarea, aplicația îl arată încă o dată.
-3. Privește litera dorită până se umple bara galbenă. Dacă se măresc tastele, privește litera în zona mărită. Dacă lipsește, privește **Înapoi la alfabet**.
-4. Treci direct la litera următoare. Pentru două litere identice, privește puțin mesajul dintre ele, apoi revino pe literă.
+3. Privește litera dorită și clipește de două ori când se evidențiază. Dacă se măresc tastele, confirmă litera în zona mărită cu încă două clipiri. Dacă lipsește, alege **Înapoi la alfabet**.
+4. Treci direct la litera următoare. Pentru două litere identice, așteaptă să se evidențieze din nou tasta și clipește încă de două ori.
 
-Pe grila cu litere, **Spațiu**, **Șterge** și **Pauză** sunt pe ultimul rând. În pauză, privește **Continuă** pentru a relua scrierea. Pentru punctuație sau pentru un mesaj nou alege **Semne**. Ștergerea mesajului întreg cere confirmare. **Anulează** poate recupera mesajul imediat după ștergere. **Oprește camera** încheie captarea.
+Pe grila cu litere, **Spațiu**, **Șterge** și **Pauză** sunt pe ultimul rând. În pauză, alege **Continuă** pentru a relua scrierea. Pentru punctuație sau pentru un mesaj nou alege **Semne**. Ștergerea mesajului întreg cere confirmare. **Anulează** poate recupera mesajul imediat după ștergere. **Oprește camera** încheie captarea.
 
 ### Precizie și viteză
 
-- Începe cu **0,4 secunde**. Apasă cronometrul ca să încerci **0,25 secunde** dacă selectezi bine. Dacă scrii din greșeală când cauți o literă, încearcă **0,65** sau **0,9 secunde**.
+- Apasă **2 clipiri** pentru a regla pauza maximă dintre clipiri. Valoarea inițială este de **0,65 secunde**, măsurată de la redeschiderea ochilor până la începutul celei de-a doua clipiri. Încearcă **0,9 secunde** dacă ai nevoie de mai mult timp sau **0,4 secunde** dacă două clipiri obișnuite declanșează alegeri nedorite.
 - În **Reglaje** vezi abaterea medie în pixeli la cele cinci puncte de verificare. Este o măsurare pentru poziția curentă, iar precizia efectivă la scriere poate varia. Încearcă „Tata”, „Apă” și „Știu” pentru a verifica litere din zone diferite.
 - Aplicația compară abaterea și variația privirii cu dimensiunea tastelor. Când tastele sunt greu de separat, aplicația mărește zona privită. Poți activa și **Mărește mereu tastele înainte de alegere**.
 - Dacă verificarea distinge doar direcțiile, aplicația trece automat la patru sau două zone mari. Privește întâi centrul ecranului, apoi grupul dorit. **Spațiu** și **Șterge** se află în grupul cu V W X Y Z. Dacă nicio direcție nu poate fi confirmată, poți încerca varianta scurtă, folosi ochii și capul sau atinge tastele.
-- O clipire, pierderea feței sau o pauză în imaginile camerei întrerup selecția. Dacă se evidențiază mereu tasta de lângă cea dorită, folosește **Reglaje → Refă calibrarea**. Calibrarea se repetă la pornirea camerei și la schimbarea dimensiunii ferestrei.
+- Dacă se schimbă opțiunea evidențiată, camera pierde fața sau pauza dintre clipiri e prea lungă, prima clipire se anulează. Dacă se evidențiază mereu tasta de lângă cea dorită, folosește **Reglaje → Refă calibrarea**. Calibrarea se repetă la pornirea camerei și la schimbarea dimensiunii ferestrei.
 
 ## Scriere cu patru direcții
 
@@ -33,9 +35,9 @@ Alege **Reglaje → Cum scrii → Patru direcții · ochi și cap**.
 
 1. Așază dispozitivul stabil, cu fața spre camera frontală. Apasă **Pornește camera** și permite accesul.
 2. Urmărește indicația de pe ecran. Privește înainte, întoarce capul la stânga, apoi la dreapta. Cu capul drept, privește în sus, apoi în jos. Cercul arată cât mai durează fiecare pas.
-3. Revino la mijloc. Menține direcția dorită până se schimbă opțiunile, apoi revino la mijloc după fiecare alegere. Poți face pauze între gesturi cât dorești.
+3. Revino la mijloc. Indică direcția dorită, apoi clipește de două ori când se evidențiază opțiunea. Revino la mijloc după fiecare alegere. Poți face pauze între alegeri cât dorești.
 
-Calibrarea rămâne pe dispozitiv. În **Reglaje** o poți reface dacă se schimbă poziția telefonului. Tot acolo poți porni sau opri sunetul și regla durata de la 0,25 la 0,9 secunde. Valoarea inițială este de 0,4 secunde.
+Calibrarea rămâne pe dispozitiv. În **Reglaje** o poți reface dacă se schimbă poziția telefonului. Tot acolo poți porni sau opri sunetul și regla pauza dintre clipiri.
 
 Poți exersa imediat, fără cameră, atingând zonele sau folosind săgețile de la tastatură. Se editează același mesaj.
 
