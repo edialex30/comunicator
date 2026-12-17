@@ -42,6 +42,11 @@ export class Keyboard {
   select(direction) {
     const item = this.items[DIRECTIONS.indexOf(direction)];
     if (!item) return;
+    return this.apply(item);
+  }
+
+  // Ambele tastaturi modifică aceeași ciornă și același istoric.
+  apply(item) {
     const { action, label } = item;
     this.atHome = false;
     switch (action) {

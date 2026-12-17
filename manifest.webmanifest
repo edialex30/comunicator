@@ -1,7 +1,7 @@
 {
   "name": "Comunicator",
   "short_name": "Comunicator",
-  "description": "Scrie în română cu privirea în sus sau în jos și capul spre stânga sau dreapta.",
+  "description": "Scrie în română privind literele de pe ecran.",
   "lang": "ro",
   "dir": "ltr",
   "start_url": "./",

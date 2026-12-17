@@ -1,7 +1,7 @@
 {
   "name": "comunicator",
   "private": true,
-  "description": "Tastatură românească pentru scriere cu privirea și capul.",
+  "description": "Tastatură românească pentru scriere cu privirea.",
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",

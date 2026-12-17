@@ -1,5 +1,4 @@
-// Extrage din rezultatul MediaPipe valorile de care avem nevoie: pentru fiecare ochi (închis,
-// privit în sus, privit în jos) și pentru cap (rotația stânga–dreapta).
+// Măsurători ale ochilor și capului din rezultatul MediaPipe.
 // „Stâng” / „drept” înseamnă ochiul persoanei, nu al celui care se uită la imagine.
 // Fără DOM — se testează în Node.
 
@@ -45,7 +44,39 @@ function eyeMetrics(lm, eye, w, h) {
   const ear = v / eye.top.length / width;
   const ir = lm[eye.iris];
   const iris = ir ? (((o.y + i.y) / 2) * h - ir.y * h) / width : null;
-  return { ear, iris };
+  // Axe locale de la stânga la dreapta imaginii, indiferent de ochi.
+  // Proiecția în acest reper compensează înclinarea și distanța camerei.
+  if (!ir || width < 14) return { ear, iris };
+  const sign = eye === EYE_POINTS.right ? 1 : -1;
+  const ux = sign * (i.x - o.x) * w / width;
+  const uy = sign * (i.y - o.y) * h / width;
+  const dx = (ir.x - (o.x + i.x) / 2) * w / width;
+  const dy = (ir.y - (o.y + i.y) / 2) * h / width;
+  return { ear, iris, x: dx * ux + dy * uy, y: dy * ux - dx * uy };
+}
+
+function gazeMetrics(lm, blend, r, l, w, h) {
+  const a = lm[33], b = lm[263], n = lm[1];
+  if (!a || !b || !n || ![r.x, r.y, l.x, l.y, r.ear, l.ear].every(Number.isFinite)) return null;
+  const dx = (b.x - a.x) * w, dy = (b.y - a.y) * h;
+  const span = Math.hypot(dx, dy);
+  if (span < 50) return null;
+  const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  const nx = (n.x - cx) * w, ny = (n.y - cy) * h;
+  const sample = {
+    x: (r.x + l.x) / 2, y: (r.y + l.y) / 2,
+    diffX: r.x - l.x, diffY: r.y - l.y,
+    lookX: ((blend.eyeLookOutLeft ?? 0) - (blend.eyeLookInLeft ?? 0) +
+            (blend.eyeLookInRight ?? 0) - (blend.eyeLookOutRight ?? 0)) / 2,
+    lookY: ((blend.eyeLookDownLeft ?? 0) + (blend.eyeLookDownRight ?? 0) -
+            (blend.eyeLookUpLeft ?? 0) - (blend.eyeLookUpRight ?? 0)) / 2,
+    yaw: (nx * dx + ny * dy) / (span * span),
+    pitch: (ny * dx - nx * dy) / (span * span),
+    cx, cy, size: span / w, roll: dy / span,
+    open: Math.min(l.ear, r.ear),
+    blink: Math.max(blend.eyeBlinkLeft ?? 0, blend.eyeBlinkRight ?? 0),
+  };
+  return Object.values(sample).every(Number.isFinite) ? sample : null;
 }
 
 // Rotația capului stânga–dreapta, în grade, din matricea de poziție a feței dată de MediaPipe.
@@ -98,6 +129,7 @@ export function extractFeatures(lm, blend, width, height, matrix = null) {
       }
     : null;
   return {
+    gaze: gazeMetrics(lm, blend, r, l, width, height),
     bsL: num(blend.eyeBlinkLeft),
     bsR: num(blend.eyeBlinkRight),
     upL: num(blend.eyeLookUpLeft),

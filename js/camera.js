@@ -2,6 +2,8 @@ import { GuidedMovementCalibration, MovementInput, validHeadPair } from './movem
 import { drawPreview } from './ui/preview.js';
 import { load, save } from './store.js';
 import { WakeLock } from './wakelock.js';
+import { GazeCalibration, readEyes } from './detection/gaze.js';
+import { GazeInput } from './detection/fixation.js';
 
 const instructions = {
   center: 'Privește drept înainte',
@@ -36,12 +38,14 @@ export function directionInput(poses, ms) {
 }
 
 export class Camera {
-  constructor({ select, status, progress, setActive, duration }) {
+  constructor({ select, status, progress, setActive, duration, layout, enlarge }) {
     this.select = select;
     this.status = status;
     this.progress = progress;
     this.setActive = setActive;
     this.duration = duration;
+    this.layout = layout;
+    this.enlarge = enlarge;
     this.poses = load('writingPoses', null);
     this.wake = new WakeLock();
     this.dialog = document.getElementById('setup');
@@ -52,18 +56,24 @@ export class Camera {
     this.ring = document.getElementById('ring');
     this.preview = document.getElementById('preview');
     this.cue = document.getElementById('cue');
+    this.target = document.getElementById('target');
+    this.retry = document.getElementById('retry');
+    this.retry.onclick = () => this.calibrateGaze();
     this.pipeline = null;
     this.serial = 0;
     document.getElementById('cancel').onclick = () => this.stop();
     this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.stop(); });
     document.addEventListener('visibilitychange', () => this.reset());
     window.addEventListener('pagehide', () => this.stop());
-    window.addEventListener('blur', () => this.reset());
+    window.addEventListener('blur', () => { this.blurred = true; this.reset(); });
+    window.addEventListener('focus', () => { this.blurred = false; });
   }
 
   reset() {
-    this.input?.reset();
+    this.input?.reset(400);
     this.guide?.interrupt();
+    this.warmSince = null;
+    this.badSince = null;
     this.progress(null, 0);
   }
 
@@ -72,17 +82,20 @@ export class Camera {
     clearInterval(this.watch);
     this.reset();
     this.pipeline?.destroy();
-    this.pipeline = this.guide = this.input = null;
+    this.pipeline = this.guide = this.input = this.model = null;
+    this.warming = this.needsCalibration = false;
     this.wake.disable();
     this.setActive(false);
     this.dialog.close();
-    this.ring.hidden = true;
+    this.dialog.classList.remove('tracking', 'lower');
+    this.target.hidden = this.retry.hidden = this.ring.hidden = true;
     this.preview.getContext('2d')?.clearRect(0, 0, this.preview.width, this.preview.height);
     this.status('');
   }
 
-  async start(recalibrate = false) {
+  async start(recalibrate = false, gaze = false) {
     this.stop();
+    this.gaze = gaze;
     const id = this.serial;
     this.counter.textContent = 'Camera frontală';
     this.title.textContent = 'Pornesc camera…';
@@ -91,30 +104,34 @@ export class Camera {
     try {
       const { Pipeline } = await import('./detection/pipeline.js');
       if (id !== this.serial) return;
-      const p = this.pipeline = new Pipeline({ video: document.getElementById('cam'), settings: { targetFps: 24 } });
+      const p = this.pipeline = new Pipeline({
+        video: document.getElementById('cam'), settings: { gaze, targetFps: gaze ? 30 : 24 },
+      });
       const opened = await p.startCamera();
       if (id !== this.serial) return;
       if (!opened) throw new Error(errors[p.camera.error?.code] || 'Verifică permisiunea camerei și încearcă din nou.');
       this.title.textContent = 'Pregătesc detecția feței…';
-      this.feedback.textContent = 'Așază telefonul stabil, cu fața spre cameră.';
+      this.feedback.textContent = 'Așază dispozitivul stabil, cu fața spre cameră.';
       const ready = await p.initDetector();
       if (id !== this.serial) return;
       if (!ready) throw new Error('Verifică dacă prima încărcare a aplicației s-a terminat și încearcă din nou.');
       this.wake.enable();
       this.setActive(true);
       this.lastFrame = performance.now();
-      if (recalibrate || !validPoses(this.poses)) {
+      if (gaze) this.calibrateGaze();
+      else if (recalibrate || !validPoses(this.poses)) {
         this.guide = new GuidedMovementCalibration(['left', 'right', 'up', 'down']);
         this.ring.hidden = false;
         this.drawGuide();
       } else this.listen();
       p.on('frame', frame => this.frame(frame));
       this.watch = setInterval(() => {
-        if (document.hidden || this.options.open || performance.now() - this.lastFrame < 400) return;
+        if (document.hidden || this.options.open || !this.retry.hidden || performance.now() - this.lastFrame < 400) return;
         this.reset();
         const failed = p.camera.state === 'error' || p.detector.state === 'error';
         const hint = failed ? 'Repornește camera' : 'Aștept camera…';
-        if (this.guide) this.drawGuide(hint);
+        if (this.gaze && this.dialog.open) this.feedback.textContent = hint;
+        else if (this.guide) this.drawGuide(hint);
         else this.status(hint, true);
       }, 200);
     } catch (e) {
@@ -129,10 +146,94 @@ export class Camera {
 
   listen() {
     this.guide = null;
-    this.input = directionInput(this.poses, this.duration());
+    if (this.gaze) {
+      this.input = new GazeInput(this.model, this.duration(), this.enlarge());
+      this.input.setLayout(this.layout());
+    } else this.input = directionInput(this.poses, this.duration());
     this.dialog.close();
     this.preview.getContext('2d')?.clearRect(0, 0, this.preview.width, this.preview.height);
-    this.status('Privește înainte');
+    this.status(this.gaze ? '' : 'Privește înainte');
+  }
+
+  calibrateGaze() {
+    this.reset();
+    this.dialog.classList.remove('tracking', 'lower');
+    this.target.hidden = true;
+    this.input = this.model = this.guide = null;
+    this.needsCalibration = this.options.open;
+    if (this.needsCalibration) return;
+    this.warming = true;
+    this.ring.hidden = false;
+    this.retry.hidden = true;
+    this.ring.style.setProperty('--progress', '0%');
+    this.counter.textContent = 'Calibrarea privirii';
+    this.title.textContent = 'Privește punctul albastru când apare';
+    this.cue.textContent = '2';
+    this.feedback.textContent = 'Ține capul drept și camera fixă.';
+    if (!this.dialog.open) this.dialog.showModal();
+  }
+
+  drawTarget() {
+    const guide = this.guide;
+    const { x, y } = guide.target;
+    if (this.drawn !== guide.index) {
+      this.drawn = guide.index;
+      this.dialog.classList.toggle('lower', y < .4);
+      this.counter.textContent = (guide.checking ? 'Verificare' : 'Calibrare') +
+        ' · ' + (guide.index + 1) + ' din ' + guide.targets.length;
+      this.title.textContent = 'Privește punctul albastru';
+      this.target.style.left = x * 100 + '%';
+      this.target.style.top = y * 100 + '%';
+    }
+    this.target.style.setProperty('--progress', Math.round(guide.progress * 100) + '%');
+    const hint = guide.hint || 'Ține capul nemișcat';
+    if (this.feedback.textContent !== hint) this.feedback.textContent = hint;
+  }
+
+  gazeFrame(frame) {
+    if (this.warming) {
+      drawPreview(this.preview, this.pipeline, frame);
+      const { eyes, hint } = readEyes(frame);
+      if (!eyes) this.warmSince = null;
+      else this.warmSince ??= frame.t;
+      const elapsed = this.warmSince === null ? 0 : frame.t - this.warmSince;
+      this.cue.textContent = elapsed < 900 ? '2' : '1';
+      const text = hint || 'Ține capul drept și camera fixă.';
+      if (this.feedback.textContent !== text) this.feedback.textContent = text;
+      this.ring.style.setProperty('--progress', Math.min(100, elapsed / 18) + '%');
+      if (elapsed < 1800) return;
+      this.warming = false;
+      this.ring.hidden = true;
+      this.preview.getContext('2d')?.clearRect(0, 0, this.preview.width, this.preview.height);
+      this.guide = new GazeCalibration(this.layout());
+      this.drawn = -1;
+      this.dialog.classList.add('tracking');
+      this.target.hidden = false;
+      return this.drawTarget();
+    }
+    if (this.guide) {
+      this.guide.update(frame);
+      if (!this.guide.done) return this.drawTarget();
+      this.model = this.guide.result;
+      this.guide = null;
+      this.dialog.classList.remove('tracking', 'lower');
+      this.target.hidden = true;
+      if (this.model) return this.listen();
+      this.counter.textContent = 'Calibrare imprecisă';
+      this.title.textContent = 'Nu disting suficient de bine tastele';
+      this.feedback.textContent = 'Apropie puțin ecranul. Așază-te cu fața spre lumină și urmărește fiecare punct doar cu ochii. Poți alege și „Patru direcții” în Reglaje.';
+      this.retry.hidden = false;
+      return;
+    }
+    const input = this.input;
+    if (!input) return;
+    const id = input.update(frame);
+    this.progress(input.held, input.progress);
+    if (id) this.select(id, input.zoom);
+    // Nu afișăm avertismente intermitente la fiecare clipire.
+    if (!input.hint) this.badSince = null;
+    else this.badSince ??= frame.t;
+    if (!input.hint || frame.t - this.badSince > 350) this.status(input.hint || '', !!input.hint);
   }
 
   drawGuide(hint) {
@@ -150,7 +251,8 @@ export class Camera {
 
   frame(frame) {
     this.lastFrame = performance.now();
-    if (document.hidden || this.options.open) return;
+    if (document.hidden || this.options.open || this.blurred) return;
+    if (this.gaze) return this.gazeFrame(frame);
     if (this.guide) {
       drawPreview(this.preview, this.pipeline, frame, false);
       this.guide.update(frame);

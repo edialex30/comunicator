@@ -3,7 +3,7 @@
 // - MediaPipe și modelul feței (mari, nu se schimbă): direct din memorie.
 // O versiune nouă se folosește la următoarea deschidere, niciodată în timp ce el scrie.
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const SHELL = `comunicator-shell-${VERSION}`;
 const ASSETS = 'comunicator-assets-mediapipe-1.2.3';
 
@@ -12,9 +12,11 @@ const SHELL_FILES = [
   'index.html',
   'manifest.webmanifest',
   'css/app.css',
+  'css/gaze.css',
   'js/app.js',
   'js/camera.js',
   'js/keyboard.js',
+  'js/gaze-board.js',
   'js/store.js',
   'js/movements.js',
   'js/log.js',
@@ -23,6 +25,8 @@ const SHELL_FILES = [
   'js/wakelock.js',
   'js/ui/preview.js',
   'js/detection/features.js',
+  'js/detection/gaze.js',
+  'js/detection/fixation.js',
   'js/detection/pipeline.js',
   'icons/icon-192.png',
   'icons/icon-512.png',

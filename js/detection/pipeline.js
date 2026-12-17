@@ -1,4 +1,4 @@
-// Camera și MediaPipe livrează valori pentru cele patru direcții.
+// Camera și MediaPipe livrează poziția ochilor și a capului.
 import { blendshapeMap, extractFeatures, combineEyes } from './features.js';
 import { logError } from '../log.js';
 
@@ -23,6 +23,7 @@ export class Pipeline {
     this.video = video;
     this.listeners = new Map();
     this.targetFps = settings.targetFps || 20;
+    this.gaze = settings.gaze;
     this.delegatePref = settings.delegate || 'auto';
     this.cameraId = settings.cameraId || '';
     this.camera = { state: 'off', error: null, label: '', width: 0, height: 0 };
@@ -96,7 +97,11 @@ export class Pipeline {
       this.emit('status', this.status);
       return false;
     }
-    const base = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } };
+    const base = {
+      width: { ideal: this.gaze ? 1280 : 640 },
+      height: { ideal: this.gaze ? 720 : 480 },
+      frameRate: { ideal: 30, max: 30 },
+    };
     const attempts = [];
     if (this.cameraId) attempts.push({ ...base, deviceId: { exact: this.cameraId } });
     attempts.push({ ...base, facingMode: 'user' });

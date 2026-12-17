@@ -1,8 +1,26 @@
 # Comunicator
 
-Tastatură în română pentru compunerea liberă de cuvinte și fraze. Se deschide direct pe alfabet. Se folosește o singură mișcare la un moment dat.
+Tastatură cu toate cele 31 de litere ale alfabetului românesc. Poți scrie privind literele sau atingându-le. În **Reglaje** găsești și tastatura cu patru direcții. Mesajul se păstrează la schimbarea modului.
 
-## Prima utilizare
+## Scriere cu privirea
+
+1. Așază ecranul pe un suport stabil, cu fața spre cameră și lumina din față. Apasă **Pornește camera** și permite accesul.
+2. Ține capul cât mai nemișcat. Privește centrul punctului albastru până se mută. Urmărește-l în fiecare poziție, fără să apeși nimic. Primele nouă puncte calibrează privirea. Ultimele cinci verifică precizia.
+3. Privește litera dorită până se umple bara galbenă. Dacă se măresc tastele, privește litera în zona mărită. Dacă lipsește, privește **Înapoi la alfabet**.
+4. Treci direct la litera următoare. Pentru două litere identice, privește puțin mesajul dintre ele, apoi revino pe literă.
+
+**Spațiu**, **Șterge** și **Pauză** sunt pe ultimul rând. În pauză, privește **Continuă** pentru a relua scrierea. Pentru punctuație sau pentru un mesaj nou alege **Semne**. Ștergerea mesajului întreg cere confirmare. **Anulează** poate recupera mesajul imediat după ștergere. **Oprește camera** încheie captarea.
+
+### Precizie și viteză
+
+- Începe cu **0,4 secunde**. Apasă cronometrul ca să încerci **0,25 secunde** dacă selectezi bine. Dacă scrii din greșeală când cauți o literă, încearcă **0,65** sau **0,9 secunde**.
+- În **Reglaje** vezi abaterea medie în pixeli la cele cinci puncte de verificare. Este o măsurare pentru poziția curentă, iar precizia efectivă la scriere poate varia. Încearcă „Tata”, „Apă” și „Știu” pentru a verifica litere din zone diferite.
+- Aplicația compară abaterea și variația privirii cu dimensiunea tastelor. Când tastele sunt greu de separat, aplicația mărește zona privită. Poți activa și **Mărește mereu tastele înainte de alegere**. Dacă verificarea e prea imprecisă chiar și pentru tastele mărite, schimbă poziția ecranului sau lumina și încearcă din nou.
+- O clipire, pierderea feței sau o pauză în imaginile camerei întrerup selecția. Dacă se evidențiază mereu tasta de lângă cea dorită, folosește **Reglaje → Refă calibrarea**. Calibrarea se repetă la pornirea camerei și la schimbarea dimensiunii ferestrei.
+
+## Scriere cu patru direcții
+
+Alege **Reglaje → Cum scrii → Patru direcții · ochi și cap**.
 
 1. Așază dispozitivul stabil, cu fața spre camera frontală. Apasă **Pornește camera** și permite accesul.
 2. Urmărește indicația de pe ecran. Privește înainte, întoarce capul la stânga, apoi la dreapta. Cu capul drept, privește în sus, apoi în jos. Cercul arată cât mai durează fiecare pas.
@@ -12,7 +30,7 @@ Calibrarea rămâne pe dispozitiv. În **Reglaje** o poți reface dacă se schim
 
 Poți exersa imediat, fără cameră, atingând zonele sau folosind săgețile de la tastatură. Se editează același mesaj.
 
-## Cum scrii
+### Alegerea unui grup
 
 Alege zona cu litera dorită. Dacă litera apare singură, alege-o. Dacă apare lângă alte litere, alege grupul mic, apoi litera. Fiecare gest are o singură semnificație, indiferent cât timp menții poziția după alegere.
 
@@ -41,15 +59,15 @@ Alege zona cu litera dorită. Dacă litera apare singură, alege-o. Dacă apare 
 ## Date și funcționare
 
 - Imaginea camerei este analizată local prin MediaPipe. Aplicația nu salvează înregistrări și nu folosește microfonul.
-- Ciorna, reglajele și valorile de calibrare sunt stocate în browser. Ciorna se poate vedea la redeschidere de pe același profil. Dacă browserul refuză salvarea, apare un avertisment.
+- Calibrarea privirii rămâne în memorie până oprești camera. Browserul păstrează ciorna, reglajele și calibrarea pentru patru direcții. Ciorna se poate vedea la redeschidere de pe același profil. Dacă browserul refuză salvarea ciornei, apare un avertisment.
 - Tastatura nu încarcă dicționare și nu propune cuvinte sau fraze.
-- După încărcarea resurselor și a modelului, aplicația poate funcționa offline. Prima deschidere și prima probă cu camera se fac cu internet.
+- După încărcarea resurselor și a modelului, aplicația poate funcționa offline. Versiunea locală include modelul și poate porni fără internet.
 - Pentru alte detalii vezi [analiza comparativă](ANALIZA.md).
 
 ## Dezvoltare
 
 Site static, fără etapă de compilare. Rulează `npm run serve` și deschide [localhost](http://localhost:8765/). Browserul permite camera pe localhost sau pe o adresă HTTPS. Pe telefon este necesară o versiune servită prin HTTPS.
 
-Rulează `npm test` pentru suitele de teste. `tests/keyboard.test.js` verifică traseele celor 31 de litere, corectarea, calibrarea și semnalele simulate. Timpii reali și confortul trebuie verificați pe dispozitivul folosit.
+Rulează `npm test` pentru suitele de teste. `tests/gaze.test.js` verifică pozițiile irisului, calibrarea, mărirea și selecția pe ambele grile, cu semnale sintetice. `tests/keyboard.test.js` verifică tastatura cu patru direcții. Testele automate nu estimează precizia cu camera unei persoane.
 
-Interfața pornește din `js/app.js`. `js/keyboard.js` gestionează alfabetul și editarea, iar `js/camera.js` leagă calibrarea și camera de aceleași patru direcții. Modulele experimentale anterioare nu se încarcă în aplicație și nu intră în lista offline. La publicare actualizează versiunea din `js/config.js` și `sw.js` împreună.
+Interfața pornește din `js/app.js`. `js/gaze-board.js` construiește grila și măsoară tastele, iar `js/keyboard.js` gestionează editarea comună. `js/camera.js` leagă camera de calibrarea din `js/detection/gaze.js` și de selecția din `js/detection/fixation.js`. La publicare actualizează versiunea din `js/config.js` și `sw.js` împreună.

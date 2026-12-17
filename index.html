@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Comunicator · Scriere</title>
-  <meta name="description" content="Compune cuvinte și fraze în română. Privește în sus sau în jos și întoarce capul spre stânga sau dreapta.">
+  <meta name="description" content="Scrie în română cu privirea. Privește litera dorită până se umple bara.">
   <meta name="theme-color" content="#f5f8fc">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -14,9 +14,10 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/gaze.css">
   <script type="module" src="js/app.js"></script>
 </head>
-<body>
+<body class="gaze">
   <video id="cam" playsinline muted autoplay disablepictureinpicture aria-hidden="true"></video>
   <main>
     <header>
@@ -38,15 +39,25 @@
         <span id="temporary" hidden>Doar în această sesiune</span>
         <button id="undo" type="button" aria-label="Anulează ultima alegere" title="Anulează ultima alegere">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 6 6v3"/></svg>
+          <span>Anulează</span>
         </button>
       </div>
-      <div id="message" aria-live="polite" aria-atomic="true"><span id="text"></span><span class="caret"></span></div>
+      <div id="message" aria-live="polite" aria-atomic="true"><span id="text"></span><span class="caret"></span><span class="empty">Pornește camera sau atinge o literă</span></div>
+      <button id="return" data-key="back" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-7 7 7 7 M2 12h20"/></svg>
+        Înapoi la alfabet
+      </button>
     </section>
     <div class="guide">
-      <h2 id="step" aria-live="polite">Alege un grup</h2>
+      <h2 id="step" aria-live="polite">Alege o literă</h2>
       <span id="status" role="status"></span>
+      <button id="time" type="button" aria-label="Reglează timpul de selecție">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 14l3-4M10 2h4M12 2v3M18 8l2-2"/></svg>
+        <span></span>
+      </button>
     </div>
-    <section class="pad" aria-labelledby="step">
+    <section id="gaze-pad" aria-labelledby="step"></section>
+    <section class="pad" aria-labelledby="step" hidden>
       <button type="button" data-dir="up"></button>
       <button type="button" data-dir="left"></button>
       <div class="center" aria-hidden="true"><span></span></div>
@@ -58,14 +69,21 @@
   <dialog id="options" aria-labelledby="settings-heading">
     <form method="dialog">
       <h2 id="settings-heading">Reglaje</h2>
-      <label for="speed">Cât timp menții o direcție</label>
-      <select id="speed">
-        <option value="250">Rapid · 0,25 secunde</option>
-        <option value="400">Normal · 0,4 secunde</option>
-        <option value="650">Lent · 0,65 secunde</option>
-        <option value="900">Mai lent · 0,9 secunde</option>
+      <label for="mode">Cum scrii</label>
+      <select id="mode">
+        <option value="gaze">Cu privirea</option>
+        <option value="directions">Patru direcții · ochi și cap</option>
       </select>
+      <label for="speed" id="speed-label">Cât timp privești o tastă</label>
+      <select id="speed">
+        <option value="250">0,25 secunde</option>
+        <option value="400">0,4 secunde</option>
+        <option value="650">0,65 secunde</option>
+        <option value="900">0,9 secunde</option>
+      </select>
+      <label class="tick" id="zoom-setting"><input id="enlarge" type="checkbox"> Mărește mereu tastele înainte de alegere</label>
       <label class="tick"><input id="tone" type="checkbox"> Sunet scurt la alegere</label>
+      <p id="accuracy" hidden></p>
       <button type="button" id="calibrate">Refă calibrarea</button>
       <button type="button" id="off">Oprește camera</button>
       <button class="primary">Gata</button>
@@ -80,6 +98,8 @@
         <span id="cue"></span>
       </div>
       <p id="feedback" role="status"></p>
+      <div id="target" aria-hidden="true" hidden></div>
+      <button type="button" id="retry" class="primary" hidden>Încearcă din nou</button>
       <button type="button" id="cancel">Înapoi la scriere</button>
     </section>
   </dialog>
