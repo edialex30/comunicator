@@ -9,6 +9,7 @@ export class GazeInput {
     this.model = model;
     this.duration = duration;
     this.enlarge = model.zoom || enlarge;
+    this.waitForRest = model.waitForRest;
     this.reset();
   }
 
@@ -35,6 +36,7 @@ export class GazeInput {
     this.clearHold();
     this.wait = delay;
     this.resumeAt = this.last = this.away = null;
+    this.restSince = null;
     this.window = [];
     // Păstrăm blocarea tastei scrise chiar dacă persoana clipește.
   }
@@ -57,6 +59,17 @@ export class GazeInput {
     while (this.window.length > 3 && t - this.window[0].t > 130) this.window.shift();
     if (this.window.length < 3) return;
     const p = { x: median(this.window.map(v => v.x)), y: median(this.window.map(v => v.y)) };
+
+    if (this.waitForRest) {
+      const resting = this.model.axes ?
+        (this.model.axes.includes('x') && p.x === .5) || (this.model.axes.includes('y') && p.y === .5) :
+        p.y >= 0 && p.y < this.keys[0].y - this.keys[0].h / 2;
+      if (!resting) this.restSince = null;
+      else this.restSince ??= t;
+      if (this.restSince !== null && t - this.restSince >= 100) this.waitForRest = false;
+      else this.hint = this.model.axes ? 'Privește centrul ecranului' : 'Privește mesajul pentru a începe';
+      return;
+    }
 
     if (this.locked) {
       if (inside(p, this.locked, .61)) this.away = null;
@@ -82,14 +95,14 @@ export class GazeInput {
       return this.clearHold();
     }
     if (this.previous && key.id !== this.previous.allowed) {
-      this.hint = 'Mută privirea, apoi revino';
+      this.hint = 'Privește mijlocul, apoi revino';
       return this.clearHold();
     }
     if (this.held !== key.id) {
       this.held = key.id;
       this.since = t;
     }
-    const minMs = key.id === 'clear' || key.id === 'resume' ? 850 : 0;
+    const minMs = key.slow || key.id === 'clear' || key.id === 'resume' ? 850 : 0;
     const ms = this.zoom ? Math.max(220, this.duration * .7) : Math.max(minMs, this.duration);
     this.progress = Math.min(1, (t - this.since) / ms);
     if (this.progress < 1) return;

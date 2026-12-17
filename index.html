@@ -71,7 +71,8 @@
       <h2 id="settings-heading">Reglaje</h2>
       <label for="mode">Cum scrii</label>
       <select id="mode">
-        <option value="gaze">Cu privirea</option>
+        <option value="gaze">Cu privirea · automat</option>
+        <option value="simple">Cu privirea · două zone</option>
         <option value="directions">Patru direcții · ochi și cap</option>
       </select>
       <label for="speed" id="speed-label">Cât timp privești o tastă</label>
@@ -99,7 +100,9 @@
       </div>
       <p id="feedback" role="status"></p>
       <div id="target" aria-hidden="true" hidden></div>
+      <button type="button" id="short" class="primary" hidden>Încearcă două zone · 5 puncte</button>
       <button type="button" id="retry" class="primary" hidden>Încearcă din nou</button>
+      <button type="button" id="directions" hidden>Folosește ochii și capul</button>
       <button type="button" id="cancel">Înapoi la scriere</button>
     </section>
   </dialog>

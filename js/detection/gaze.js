@@ -36,10 +36,11 @@ function aligned(eyes, ref) {
 // Rezolvăm simultan cele două sisteme prin eliminare cu pivotare.
 function fit(rows, targets, penalty) {
   const n = rows[0].length;
+  const means = [average(targets.map(p => p.x)), average(targets.map(p => p.y))];
   const matrix = Array.from({ length: n }, (_, i) =>
     Array.from({ length: n + 2 }, (_, j) => {
       const sum = rows.reduce((s, r, k) => s + r[i] * (j < n ? r[j] :
-        targets[k][j === n ? 'x' : 'y'] - .5), 0);
+        targets[k][j === n ? 'x' : 'y'] - means[j - n]), 0);
       return sum + (i === j ? penalty[i] : 0);
     }));
   for (let i = 0; i < n; i++) {
@@ -54,13 +55,12 @@ function fit(rows, targets, penalty) {
       for (let j = i; j < n + 2; j++) matrix[k][j] -= scale * matrix[i][j];
     }
   }
-  return matrix.map(row => row.slice(n));
+  return { means, weights: matrix.map(row => row.slice(n)) };
 }
 
-function train(recordings) {
-  const samples = recordings.map(r => middle(r.samples));
-  const ref = middle(samples);
-  if (!samples.every(s => aligned(s, ref))) return null;
+function train(recordings, ref) {
+  const samples = recordings.map(r => r.center);
+  if (samples.length < 7) return null;
   // Poziția capului singură nu este o calibrare a ochilor.
   const spread = name => {
     const values = samples.map(s => s[name]);
@@ -83,51 +83,161 @@ function train(recordings) {
     return { value: s => (s[name] - center) / scale, penalty };
   });
   const row = s => columns.map(c => c.value(s));
-  const weights = fit(samples.map(row), TRAIN, columns.map(c => c.penalty));
+  const { weights, means } = fit(samples.map(row), recordings.map(r => r.target), columns.map(c => c.penalty));
   return eyes => {
-    if (!aligned(eyes, ref)) return { hint: 'Revino în poziția de la calibrare' };
-    if (eyes.open < .56 * ref.open || Math.abs(eyes.diffX - ref.diffX) > .09 ||
-        Math.abs(eyes.diffY - ref.diffY) > .065) return { hint: 'Aștept o privire stabilă' };
+    const hint = checkPose(eyes, ref);
+    if (hint) return { hint };
     const r = row(eyes);
-    const axis = j => .5 + r.reduce((sum, v, i) => sum + v * weights[i][j], 0);
+    const axis = j => means[j] + r.reduce((sum, v, i) => sum + v * weights[i][j], 0);
     return { x: axis(0), y: axis(1) };
   };
+}
+
+function checkPose(eyes, ref) {
+  if (!aligned(eyes, ref)) return 'Revino în poziția de la calibrare';
+  if (eyes.open < .56 * ref.open || Math.abs(eyes.diffX - ref.diffX) > .09 ||
+      Math.abs(eyes.diffY - ref.diffY) > .065) return 'Aștept o privire stabilă';
+}
+
+function measure(predict, { target, samples }) {
+  const points = samples.map(predict).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (points.length < samples.length * .65) return null;
+  const center = middle(points);
+  // La scriere, filtrul folosește cel puțin trei cadre. Verificăm fluctuația
+  // aceluiași semnal filtrat, nu salturile individuale de la cameră.
+  const jitter = axis => median(points.slice(2).map((_, i) =>
+    Math.abs(median(points.slice(i, i + 3).map(p => p[axis])) - center[axis])));
+  const x = Math.abs(center.x - target.x), y = Math.abs(center.y - target.y);
+  return { x, y, dx: x + jitter('x'), dy: y + jitter('y') };
 }
 
 // Verificarea folosește alte ținte decât antrenarea. Erorile se raportează
 // la dimensiunile tastelor reale, inclusiv după mărirea grilei la 3 × 3.
 function evaluate(predict, tests, layout) {
-  if (!predict || tests.length !== 5) return null;
+  if (!predict || tests.length !== 5) return {};
   const { width, height, areaWidth, areaHeight, cols, rows } = layout;
-  let dx = 0, dy = 0, distance = 0;
-  for (const { target, samples } of tests) {
-    const points = samples.map(predict).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
-    if (points.length < samples.length * .75) return null;
-    const center = middle(points);
-    const errorX = Math.abs(center.x - target.x), errorY = Math.abs(center.y - target.y);
-    distance += Math.hypot(errorX * width, errorY * height);
-    // Pe lângă eroarea sistematică, ținem cont și de tremurul în jurul țintei.
-    dx = Math.max(dx, errorX + median(points.map(p => Math.abs(p.x - center.x))));
-    dy = Math.max(dy, errorY + median(points.map(p => Math.abs(p.y - center.y))));
+  const errors = tests.map(r => measure(predict, r));
+  const failed = errors.map(e => !e || e.dx > areaWidth * .14 || e.dy > areaHeight * .14);
+  if (failed.some(Boolean)) {
+    return { retry: failed.filter(Boolean).length === 1 ? failed.indexOf(true) : null };
   }
-  if (dx > areaWidth * .14 || dy > areaHeight * .14) return null;
-  const zoom = dx > .36 * areaWidth / cols || dy > .36 * areaHeight / rows;
   const pitch = { w: areaWidth / cols, h: areaHeight / rows };
-  return { predict, zoom, pitch, errorPx: Math.round(distance / tests.length) };
+  const zoom = errors.some(e => e.dx > .36 * pitch.w || e.dy > .36 * pitch.h);
+  const errorPx = Math.round(average(errors.map(e => Math.hypot(e.x * width, e.y * height))));
+  return { model: { predict, zoom, pitch, errorPx } };
+}
+
+// Pentru zone mari este suficient să distingem cele două sensuri ale unei
+// axe. Măsurăm separarea față de centru și o verificăm pe alte fixări.
+function zoneAxis(axis, training, checks) {
+  const side = r => r.target[axis] - .5;
+  const low = training.filter(r => side(r) < -.2);
+  const high = training.filter(r => side(r) > .2);
+  const center = training.filter(r => Math.abs(side(r)) < .07);
+  const tests = checks.filter(r => Math.abs(side(r)) > .085);
+  if (!low.length || !high.length || !center.length ||
+      !tests.some(r => side(r) < 0) || !tests.some(r => side(r) > 0)) return null;
+
+  const value = (rows, name) => median(rows.map(r => r.center[name]));
+  const names = [axis, axis === 'x' ? 'lookX' : 'lookY'];
+  let best;
+  for (const name of names) {
+    const zero = value(center, name);
+    const a = value(low, name), b = value(high, name);
+    const span = b - a;
+    if (Math.abs(span) < (name === axis ? .005 : .025)) continue;
+    const project = eyes => (eyes[name] - zero) / span;
+    if ((zero - a) / span < .18 || (b - zero) / span < .18) continue;
+    const noise = median(training.map(r => median(r.samples.map(s =>
+      Math.abs(project(s) - project(r.center))))));
+    if (noise > .24) continue;
+    const hits = tests.map(r => Math.sign(side(r)) * median(r.samples.map(project)));
+    if (hits.some(v => v < -.04) || hits.filter(v => v > .06).length < Math.ceil(tests.length * .75)) continue;
+    const score = median(hits) / (.04 + noise);
+    if (!best || score > best.score) best = { project, score, threshold: Math.max(.11, noise) };
+  }
+  if (!best) return null;
+  return eyes => {
+    const v = best.project(eyes);
+    return Math.abs(v) < best.threshold ? .5 : v < 0 ? .25 : .75;
+  };
+}
+
+function zones(training, checks, ref, axis) {
+  const usable = checks.filter(r => !checkPose(r.center, ref));
+  if (usable.length < checks.length - 1) return null;
+  const x = axis !== 'y' && zoneAxis('x', training, usable);
+  const y = axis !== 'x' && zoneAxis('y', training, usable);
+  if (!x && !y) return null;
+  const axes = x && y ? 'xy' : x ? 'x' : 'y';
+  return {
+    axes, pitch: { w: .4, h: .4 },
+    predict(eyes) {
+      const hint = checkPose(eyes, ref);
+      if (hint) return { hint };
+      return { x: x ? x(eyes) : .5, y: y ? y(eyes) : .5 };
+    },
+  };
+}
+
+function shortTargets(axis) {
+  const end = v => axis === 'y' ? { x: .5, y: v } : { x: v, y: .5 };
+  return [end(.16), end(.84), end(.21), end(.79), end(.5)];
 }
 
 export class GazeCalibration {
-  constructor(layout) {
+  constructor(layout, short = false) {
     this.layout = layout;
-    this.targets = [...TRAIN, ...layout.checks];
+    this.axis = short ? (layout.height >= layout.width ? 'y' : 'x') : null;
+    this.targets = this.axis ? shortTargets(this.axis) : [...TRAIN, ...layout.checks];
     this.index = 0;
     this.recordings = [];
+    this.retry = null;
+    this.result = null;
     this.interrupt();
   }
 
   get target() { return this.targets[this.index]; }
-  get checking() { return this.index >= TRAIN.length; }
+  get checking() { return this.index >= (this.axis ? 2 : TRAIN.length); }
   get done() { return this.index === this.targets.length; }
+
+  finish() {
+    const data = this.recordings;
+    const training = this.axis ? [data[0], data[1], data[4]] : data.slice(0, TRAIN.length);
+    const checks = this.axis ? data.slice(2, 4) : data.slice(TRAIN.length);
+    const ref = middle(training.map(r => r.center));
+    const good = training.filter(r => !checkPose(r.center, ref));
+    if (good.length < (this.axis ? 3 : 5)) {
+      this.problem = 'Poziția feței s-a schimbat. Sprijină telefonul și mișcă doar ochii.';
+      return;
+    }
+    if (!this.axis) {
+      const predict = train(good, ref);
+      const { model, retry } = evaluate(predict, checks, this.layout);
+      if (model) {
+        model.waitForRest = this.retry !== null;
+        this.result = model;
+        return;
+      }
+      if (retry != null && this.retry === null) {
+        // Repetăm cel mult o dată și păstrăm toate celelalte puncte.
+        this.retry = TRAIN.length + retry;
+        this.targets.push(this.targets[this.retry]);
+        return;
+      }
+    }
+    this.fallback = zones(good, checks, ref, this.axis);
+    if (this.fallback) {
+      // Ultimul punct al calibrării lungi poate cădea peste o zonă mare.
+      this.fallback.waitForRest = !this.axis;
+      return;
+    }
+    if (checks.some(r => checkPose(r.center, ref))) {
+      this.problem = 'Poziția feței s-a schimbat la verificare. Sprijină telefonul la nivelul ochilor.';
+    } else {
+      this.problem = 'Apropie puțin telefonul și stai cu fața spre lumină. Urmărește punctul cu ochii până se mută.';
+    }
+  }
 
   interrupt() {
     this.start = this.last = null;
@@ -145,19 +255,17 @@ export class GazeCalibration {
     this.start ??= t;
     this.last = t;
     // Lăsăm privirea să ajungă la punct înainte să măsurăm.
-    const wait = this.index ? 450 : 850;
+    const wait = !this.index ? 850 : this.axis || this.retry !== null ? 700 : 500;
     const elapsed = t - this.start;
     if (elapsed < wait) return;
     this.samples.push(eyes);
-    this.progress = Math.min(1, (elapsed - wait) / 450, this.samples.length / 7);
+    this.progress = Math.min(1, (elapsed - wait) / (this.axis ? 650 : 450), this.samples.length / 7);
     if (this.progress < 1) return;
-    this.recordings.push({ target: this.target, samples: this.samples });
+    this.recordings[this.retry ?? this.index] = {
+      target: this.target, samples: this.samples, center: middle(this.samples),
+    };
     this.index++;
     this.interrupt();
-    if (this.done) {
-      const first = this.recordings.slice(0, TRAIN.length);
-      const predict = train(first);
-      this.result = evaluate(predict, this.recordings.slice(TRAIN.length), this.layout);
-    }
+    if (this.done) this.finish();
   }
 }

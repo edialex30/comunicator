@@ -194,3 +194,38 @@
   #setup.tracking #cancel { position: fixed; right: 4px; top: 4px }
   #setup.tracking.lower #cancel { top: auto; bottom: 4px }
 }
+
+/* La privirea sus/jos mesajul separă zonele și oferă un loc de repaus. */
+.gaze:is([data-zones="y"], [data-zones="xy"]) main {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr) clamp(84px, 14dvh, 156px) auto minmax(0, 1fr);
+}
+.gaze:is([data-zones="y"], [data-zones="xy"]) #gaze-pad { display: contents }
+.gaze:is([data-zones="y"], [data-zones="xy"]) header { grid-row: 1; grid-column: 1 / -1 }
+.gaze:is([data-zones="y"], [data-zones="xy"]) .paper { grid-row: 3; grid-column: 1 / -1; padding-bottom: 4px }
+.gaze:is([data-zones="y"], [data-zones="xy"]) .guide { grid-row: 4; grid-column: 1 / -1 }
+.gaze[data-zones="y"] .zone { grid-column: 1 / -1 }
+.gaze[data-zones="y"] .zone:first-child, .gaze[data-zones="xy"] .zone:nth-child(-n+2) { grid-row: 2 }
+.gaze[data-zones="y"] .zone:last-child, .gaze[data-zones="xy"] .zone:nth-child(n+3) { grid-row: 5 }
+.zone {
+  container-type: size;
+  white-space: pre-line;
+  flex-direction: column;
+  gap: var(--gap);
+  font-weight: 680;
+  line-height: 1.22;
+}
+.zone > span { font-size: min(13cqw, 18cqh, 56px); max-width: 98% }
+.zone > .letter { font-size: min(41cqw, 58cqh, 160px) }
+.zone > :is(.group, .edit, .trio, .more, .symbols) { font-size: min(17cqw, 21cqh, 66px) }
+.zone small { display: block; font-size: min(9cqw, 10cqh, 26px); font-weight: 540 }
+.zone.pair { justify-content: space-evenly }
+.zone.pair > span { font-size: min(11cqw, 10.5cqh, 48px) }
+.zone.pair > .letter { font-size: min(30cqw, 21cqh, 84px) }
+.zone.pair small { font-size: min(8cqw, 8.5cqh, 22px) }
+[data-zones="y"] .zone.pair { flex-direction: row; gap: 0 }
+[data-zones="y"] .zone.pair > span { width: 49%; font-size: min(6cqw, 14cqh, 54px) }
+[data-zones="y"] .zone.pair > :is(.group, .edit, .trio, .more, .symbols) { font-size: min(8cqw, 20cqh, 64px) }
+[data-zones="y"] .zone.pair > .letter { font-size: min(24cqw, 40cqh, 104px) }
+[data-zones="y"] .zone.pair small { font-size: min(4.2cqw, 12cqh, 24px) }
+.zone:disabled { visibility: hidden }

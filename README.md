@@ -4,18 +4,27 @@ Tastatură cu toate cele 31 de litere ale alfabetului românesc. Poți scrie pri
 
 ## Scriere cu privirea
 
+### Varianta scurtă pentru telefon
+
+Deschide [Două zone · 5 puncte](https://edialex30.github.io/comunicator/?mod=simplu) sau alege **Reglaje → Cum scrii → Cu privirea · două zone**. Sprijină telefonul vertical, pornește camera și urmărește cele cinci puncte. Privește grupul de sus sau pe cel de jos până se umple bara. Repetă până rămâne litera dorită. Pentru a alege din nou aceeași zonă, privește puțin mesajul din mijloc și revino. Pe orizontală, cele două zone sunt în stânga și în dreapta.
+
+Această variantă cere mai multe alegeri pe literă. Este utilă când camera distinge direcția privirii, dar confundă literele vecine. Poți trece oricând la [modul automat](https://edialex30.github.io/comunicator/?mod=automat).
+
+### Modul automat
+
 1. Așază ecranul pe un suport stabil, cu fața spre cameră și lumina din față. Apasă **Pornește camera** și permite accesul.
-2. Ține capul cât mai nemișcat. Privește centrul punctului albastru până se mută. Urmărește-l în fiecare poziție, fără să apeși nimic. Primele nouă puncte calibrează privirea. Ultimele cinci verifică precizia.
+2. Ține capul cât mai nemișcat. Privește centrul punctului albastru până se mută. Urmărește-l în fiecare poziție, fără să apeși nimic. Primele nouă puncte calibrează privirea. Ultimele cinci verifică precizia. Dacă un singur punct nu trece verificarea, aplicația îl arată încă o dată.
 3. Privește litera dorită până se umple bara galbenă. Dacă se măresc tastele, privește litera în zona mărită. Dacă lipsește, privește **Înapoi la alfabet**.
 4. Treci direct la litera următoare. Pentru două litere identice, privește puțin mesajul dintre ele, apoi revino pe literă.
 
-**Spațiu**, **Șterge** și **Pauză** sunt pe ultimul rând. În pauză, privește **Continuă** pentru a relua scrierea. Pentru punctuație sau pentru un mesaj nou alege **Semne**. Ștergerea mesajului întreg cere confirmare. **Anulează** poate recupera mesajul imediat după ștergere. **Oprește camera** încheie captarea.
+Pe grila cu litere, **Spațiu**, **Șterge** și **Pauză** sunt pe ultimul rând. În pauză, privește **Continuă** pentru a relua scrierea. Pentru punctuație sau pentru un mesaj nou alege **Semne**. Ștergerea mesajului întreg cere confirmare. **Anulează** poate recupera mesajul imediat după ștergere. **Oprește camera** încheie captarea.
 
 ### Precizie și viteză
 
 - Începe cu **0,4 secunde**. Apasă cronometrul ca să încerci **0,25 secunde** dacă selectezi bine. Dacă scrii din greșeală când cauți o literă, încearcă **0,65** sau **0,9 secunde**.
 - În **Reglaje** vezi abaterea medie în pixeli la cele cinci puncte de verificare. Este o măsurare pentru poziția curentă, iar precizia efectivă la scriere poate varia. Încearcă „Tata”, „Apă” și „Știu” pentru a verifica litere din zone diferite.
-- Aplicația compară abaterea și variația privirii cu dimensiunea tastelor. Când tastele sunt greu de separat, aplicația mărește zona privită. Poți activa și **Mărește mereu tastele înainte de alegere**. Dacă verificarea e prea imprecisă chiar și pentru tastele mărite, schimbă poziția ecranului sau lumina și încearcă din nou.
+- Aplicația compară abaterea și variația privirii cu dimensiunea tastelor. Când tastele sunt greu de separat, aplicația mărește zona privită. Poți activa și **Mărește mereu tastele înainte de alegere**.
+- Dacă verificarea distinge doar direcțiile, aplicația trece automat la patru sau două zone mari. Privește întâi centrul ecranului, apoi grupul dorit. **Spațiu** și **Șterge** se află în grupul cu V W X Y Z. Dacă nicio direcție nu poate fi confirmată, poți încerca varianta scurtă, folosi ochii și capul sau atinge tastele.
 - O clipire, pierderea feței sau o pauză în imaginile camerei întrerup selecția. Dacă se evidențiază mereu tasta de lângă cea dorită, folosește **Reglaje → Refă calibrarea**. Calibrarea se repetă la pornirea camerei și la schimbarea dimensiunii ferestrei.
 
 ## Scriere cu patru direcții

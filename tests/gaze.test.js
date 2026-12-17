@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grid } from '../js/gaze-board.js';
+import { grid, zoneGrid } from '../js/gaze-board.js';
 import { Keyboard } from '../js/keyboard.js';
 import { extractFeatures } from '../js/detection/features.js';
 import { GazeCalibration, readEyes } from '../js/detection/gaze.js';
@@ -263,4 +263,131 @@ test('pe grila mărită se alege vecinul dorit și o privire nemișcată nu scri
   assert.equal(sim.events.length, 2);
   sim.look(area.keys[0], 800);
   assert.equal(sim.events[2], 'A');
+});
+
+function mobileCalibration(change, short = false, portrait = true) {
+  const guide = new GazeCalibration(layout(portrait), short);
+  for (let t = 0; t < 30000 && !guide.done; t += 40) {
+    const point = guide.target;
+    const gaze = sample(point, t);
+    guide.update(frame(t, { ...gaze, ...change?.(guide, t, gaze) }));
+  }
+  assert.ok(guide.done);
+  return guide;
+}
+
+test('o poziție deplasată a capului nu anulează celelalte opt puncte bune', () => {
+  const guide = mobileCalibration(g => g.index === 4 ? { cx: .65 } : {});
+  assert.ok(guide.result);
+  assert.equal(guide.result.zoom, false);
+  assert.ok(guide.result.errorPx < 10);
+  assert.equal(guide.index, 14);
+});
+
+test('o singură țintă ratată se reverifică o dată, inclusiv la margini', () => {
+  for (const index of [9, 10, 11, 12, 13]) {
+    const guide = mobileCalibration((g, t) => g.index === index ?
+      sample({ x: g.target.x < .5 ? .96 : .04, y: .5 }, t) : {});
+    assert.equal(guide.index, 15);
+    assert.equal(guide.retry, index);
+    assert.equal(guide.targets[14], guide.targets[index]);
+    assert.equal(guide.recordings.length, 14);
+    assert.ok(guide.result.waitForRest);
+  }
+  const failed = mobileCalibration((g, t) => g.index === 9 || g.index === 14 ?
+    sample({ x: .95, y: .5 }, t) : {});
+  assert.equal(failed.index, 15);
+  assert.equal(failed.result, null);
+});
+
+test('pe ecran mic, erorile mari la litere permit doar axele confirmate separat', () => {
+  const both = mobileCalibration((g, t) => g.checking ?
+    sample({ x: g.target.x, y: g.target.y - .13 }, t) : {});
+  assert.equal(both.result, null);
+  assert.equal(both.fallback.axes, 'xy');
+  const vertical = mobileCalibration(() => ({ x: .025, lookX: 0 }));
+  assert.equal(vertical.result, null);
+  assert.equal(vertical.fallback.axes, 'y');
+  const horizontal = mobileCalibration(() => ({ y: .026, lookY: 0 }));
+  assert.equal(horizontal.result, null);
+  assert.equal(horizontal.fallback.axes, 'x');
+});
+
+test('cele cinci puncte disting sus/jos sau stânga/dreapta, cu verificare independentă', () => {
+  for (const portrait of [true, false]) {
+    const guide = mobileCalibration(null, true, portrait);
+    assert.equal(guide.index, 5);
+    const axis = portrait ? 'y' : 'x';
+    const model = guide.fallback;
+    assert.equal(model.axes, axis);
+    for (const v of [.25, .5, .75]) {
+      const eyes = sample({ x: .5, y: .5, [axis]: v }, 40);
+      assert.equal(model.predict(eyes)[axis], v);
+      assert.ok(model.predict({ ...eyes, cx: .65 }).hint);
+    }
+    const reverse = mobileCalibration((g, t) => g.index === 2 ? sample(g.targets[1], t) : {}, true, portrait);
+    assert.ok(!reverse.fallback && reverse.problem);
+  }
+});
+
+test('un semnal constant sau numai mișcarea capului nu declanșează nici modul pe zone', () => {
+  for (const short of [true, false]) {
+    const guide = mobileCalibration(g => ({ ...sample(rest, 20),
+      yaw: .1 * (g.target.x - .5), pitch: .31 + .08 * (g.target.y - .5) }), short);
+    assert.equal(guide.result, null);
+    assert.ok(!guide.fallback);
+    assert.ok(guide.problem);
+  }
+});
+
+test('ultimul punct de verificare nu poate activa o zonă, iar o clipire nu repetă alegerea', () => {
+  const model = mobileCalibration(() => ({ x: .025, lookX: 0 })).fallback;
+  const input = new GazeInput(model, 400);
+  const editor = new Keyboard();
+  const show = pair => input.setLayout({ page: 'zones', keys: zoneGrid(editor, model.axes, pair).keys });
+  show();
+  const events = [];
+  let t = 0;
+  function look(y, frames) {
+    for (let i = 0; i < frames; i++) {
+      t += 40;
+      const id = input.update(frame(t, y && sample({ x: .5, y }, t)));
+      if (id) {
+        events.push(id);
+        const key = input.keys.find(k => k.id === id);
+        if (key.dirs.length > 1) show(key.dirs);
+        else { editor.select(key.dirs[0]); show(); }
+      }
+    }
+  }
+  look(.16, 60);
+  assert.deepEqual(events, []);
+  for (let i = 1; i <= 4; i++) {
+    look(.5, 15);
+    look(.24, 28);
+    look(null, 5);
+    look(.24, 20);
+    assert.equal(events.length, i);
+  }
+  assert.equal(editor.text, 'A');
+});
+
+test('fiecare literă, spațiul și ștergerea sunt accesibile prin două sau patru zone', () => {
+  for (const axes of ['x', 'y', 'xy']) {
+    const found = new Set();
+    function find(path, pair, depth) {
+      const editor = new Keyboard();
+      for (const d of path) editor.select(d);
+      assert.ok(depth <= (axes === 'xy' ? 3 : 6));
+      for (const k of zoneGrid(editor, axes, pair).keys) {
+        if (!k.dirs.length) continue;
+        if (k.dirs.length === 2) { find(path, k.dirs, depth + 1); continue; }
+        const { action, label } = k.items[0];
+        if (['group', 'edit', 'trio', 'more'].includes(action)) find([...path, k.dirs[0]], null, depth + 1);
+        else if (['letter', 'space', 'delete'].includes(action)) found.add(label);
+      }
+    }
+    find([], null, 1);
+    assert.deepEqual(found, new Set([...alphabet, 'Spațiu', 'Șterge']));
+  }
 });

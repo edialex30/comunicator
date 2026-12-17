@@ -25,8 +25,12 @@ const gaze = new GazeBoard(gazePad, get('return'), board, manual, () => {
 });
 const labels = ['Ochi sus', 'Cap stânga', 'Cap dreapta', 'Ochi jos'];
 const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-let usingGaze = load('writingMode', 'gaze') !== 'directions';
-mode.value = usingGaze ? 'gaze' : 'directions';
+const requested = new URLSearchParams(location.search).get('mod');
+const savedMode = load('writingMode', 'gaze');
+let currentMode = requested === 'simplu' ? 'simple' : requested === 'automat' ? 'gaze' :
+  ['simple', 'directions'].includes(savedMode) ? savedMode : 'gaze';
+let usingGaze = currentMode !== 'directions';
+mode.value = currentMode;
 enlarge.checked = load('alwaysEnlarge', false) === true;
 tone.checked = load('directionTone', true) === true;
 sound.setVolume(.45);
@@ -74,12 +78,18 @@ function updateKey(key, index) {
 function instructions() {
   if (!usingGaze) return board.title;
   switch (gaze.page) {
+    case 'zones':
+      if (camera.input?.waitForRest) return 'Privește centrul ecranului';
+      if (!board.atHome) return board.title;
+      if (gaze.axes === 'xy') return 'Privește un grup';
+      return gaze.axes === 'y' ? 'Privește grupul de sus sau de jos' : 'Privește în stânga sau în dreapta';
     case 'marks': return 'Alege un semn';
     case 'confirm': return 'Ștergi tot mesajul?';
     case 'paused': return 'Scriere în pauză';
     case 'zoom': return 'Alege tasta mărită';
-    default: return !camera.input ? 'Scrie cu privirea' :
-      camera.input.enlarge ? 'Privește litera pentru a o mări' : 'Privește litera până se umple bara';
+    default:
+      if (!camera.input) return currentMode === 'simple' ? 'Două zone · 5 puncte' : 'Scrie cu privirea';
+      return camera.input.enlarge ? 'Privește litera pentru a o mări' : 'Privește litera până se umple bara';
   }
 }
 
@@ -90,7 +100,7 @@ function render() {
     const message = get('message');
     message.scrollTop = message.scrollHeight;
   }
-  const atHome = usingGaze ? gaze.page === 'letters' : board.atHome;
+  const atHome = usingGaze ? gaze.atHome : board.atHome;
   undo.disabled = atHome && !board.text && !board.history.length;
   undo.querySelector('span').textContent = atHome ? 'Anulează' : 'Înapoi';
   get('step').textContent = instructions();
@@ -114,7 +124,7 @@ function manual(direction) {
 
 undo.onclick = () => {
   camera.reset();
-  if (usingGaze) return select(gaze.page === 'letters' ? 'delete' : 'back');
+  if (usingGaze) return select(gaze.atHome ? 'delete' : 'back');
   if (board.atHome) {
     board.select('down');
     select('left');
@@ -128,6 +138,10 @@ const camera = new Camera({
   duration: () => Number(speed.value),
   layout: () => gaze.layout(),
   enlarge: () => enlarge.checked,
+  setZones(axes) {
+    gaze.setZones(axes);
+    render();
+  },
   select,
   status(text, alert = false) {
     if (text !== status.textContent) status.textContent = text;
@@ -164,19 +178,21 @@ function changeMode() {
 function start(recalibrate) {
   if (tone.checked) sound.unlock();
   if (usingGaze) gaze.show();
-  camera.start(recalibrate, usingGaze);
+  camera.start(recalibrate, usingGaze, currentMode === 'simple');
 }
 
 function showControls() {
-  const tracking = mode.value === 'gaze';
+  const tracking = mode.value !== 'directions';
   const ms = load(tracking ? 'gazeMs' : 'directionMs', 400);
   speed.value = String([250, 400, 650, 900].includes(ms) ? ms : 400);
   get('speed-label').textContent = tracking ? 'Cât timp privești o tastă' : 'Cât timp menții o direcție';
-  get('zoom-setting').hidden = !tracking;
+  get('zoom-setting').hidden = mode.value !== 'gaze' || !!camera.model?.axes;
   get('accuracy').hidden = !tracking || !camera.model;
   if (tracking && camera.model) {
-    const { errorPx, zoom } = camera.model;
-    get('accuracy').textContent = 'Abatere medie la cele 5 puncte de verificare · ' + errorPx +
+    const { errorPx, zoom, axes } = camera.model;
+    get('accuracy').textContent = axes ?
+      'Scrii cu ' + (axes === 'xy' ? 'patru' : 'două') + ' zone mari. Pentru a repeta o alegere, privește mijlocul și revino.' :
+      'Abatere medie la cele 5 puncte de verificare · ' + errorPx +
       ' px. ' + (zoom ? 'Mărire automată pentru precizie.' : 'Selecție directă disponibilă.');
   }
   get('calibrate').textContent = (tracking ? camera.model : validPoses(camera.poses)) ?
@@ -192,14 +208,28 @@ get('time').onclick = get('settings').onclick = () => {
   options.showModal();
 };
 mode.onchange = showControls;
+function applyMode(value) {
+  currentMode = mode.value = value;
+  usingGaze = value !== 'directions';
+  save('writingMode', value);
+  showControls();
+  changeMode();
+}
+get('short').onclick = () => {
+  applyMode('simple');
+  camera.calibrateGaze(true);
+};
+get('directions').onclick = () => {
+  camera.stop();
+  applyMode('directions');
+  start(false);
+};
 options.onclose = () => {
-  const changed = usingGaze !== (mode.value === 'gaze');
+  const changed = currentMode !== mode.value;
   const restart = changed && !!camera.pipeline;
   if (changed) {
     camera.stop();
-    usingGaze = mode.value === 'gaze';
-    save('writingMode', mode.value);
-    changeMode();
+    applyMode(mode.value);
   }
   if (options.returnValue === 'off') camera.stop();
   else if (options.returnValue === 'calibrate' || restart) start(options.returnValue === 'calibrate');
@@ -209,7 +239,7 @@ options.onclose = () => {
 };
 get('calibrate').onclick = () => options.close('calibrate');
 get('off').onclick = () => options.close('off');
-speed.onchange = () => save(mode.value === 'gaze' ? 'gazeMs' : 'directionMs', Number(speed.value));
+speed.onchange = () => save(mode.value === 'directions' ? 'directionMs' : 'gazeMs', Number(speed.value));
 enlarge.onchange = () => save('alwaysEnlarge', enlarge.checked);
 tone.onchange = () => {
   save('directionTone', tone.checked);
@@ -225,7 +255,10 @@ document.addEventListener('keydown', event => {
   if (!event.repeat) manual(arrows[event.key]);
 });
 
+let viewport = [window.innerWidth, window.innerHeight];
 window.addEventListener('resize', () => {
+  if (viewport[0] === window.innerWidth && viewport[1] === window.innerHeight) return;
+  viewport = [window.innerWidth, window.innerHeight];
   if (!usingGaze) return;
   if (camera.input || camera.guide) {
     camera.calibrateGaze();

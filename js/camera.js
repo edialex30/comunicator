@@ -38,7 +38,7 @@ export function directionInput(poses, ms) {
 }
 
 export class Camera {
-  constructor({ select, status, progress, setActive, duration, layout, enlarge }) {
+  constructor({ select, status, progress, setActive, duration, layout, enlarge, setZones }) {
     this.select = select;
     this.status = status;
     this.progress = progress;
@@ -46,6 +46,7 @@ export class Camera {
     this.duration = duration;
     this.layout = layout;
     this.enlarge = enlarge;
+    this.setZones = setZones;
     this.poses = load('writingPoses', null);
     this.wake = new WakeLock();
     this.dialog = document.getElementById('setup');
@@ -58,6 +59,8 @@ export class Camera {
     this.cue = document.getElementById('cue');
     this.target = document.getElementById('target');
     this.retry = document.getElementById('retry');
+    this.simpleButton = document.getElementById('short');
+    this.directionsButton = document.getElementById('directions');
     this.retry.onclick = () => this.calibrateGaze();
     this.pipeline = null;
     this.serial = 0;
@@ -83,19 +86,22 @@ export class Camera {
     this.reset();
     this.pipeline?.destroy();
     this.pipeline = this.guide = this.input = this.model = null;
+    this.setZones(null);
     this.warming = this.needsCalibration = false;
     this.wake.disable();
     this.setActive(false);
     this.dialog.close();
     this.dialog.classList.remove('tracking', 'lower');
     this.target.hidden = this.retry.hidden = this.ring.hidden = true;
+    this.simpleButton.hidden = this.directionsButton.hidden = true;
     this.preview.getContext('2d')?.clearRect(0, 0, this.preview.width, this.preview.height);
     this.status('');
   }
 
-  async start(recalibrate = false, gaze = false) {
+  async start(recalibrate = false, gaze = false, short = false) {
     this.stop();
     this.gaze = gaze;
+    this.short = short;
     const id = this.serial;
     this.counter.textContent = 'Camera frontală';
     this.title.textContent = 'Pornesc camera…';
@@ -147,6 +153,7 @@ export class Camera {
   listen() {
     this.guide = null;
     if (this.gaze) {
+      this.setZones(this.model.axes);
       this.input = new GazeInput(this.model, this.duration(), this.enlarge());
       this.input.setLayout(this.layout());
     } else this.input = directionInput(this.poses, this.duration());
@@ -155,18 +162,20 @@ export class Camera {
     this.status(this.gaze ? '' : 'Privește înainte');
   }
 
-  calibrateGaze() {
+  calibrateGaze(short = this.short) {
     this.reset();
+    this.short = short;
     this.dialog.classList.remove('tracking', 'lower');
     this.target.hidden = true;
     this.input = this.model = this.guide = null;
+    this.setZones(null);
     this.needsCalibration = this.options.open;
     if (this.needsCalibration) return;
     this.warming = true;
     this.ring.hidden = false;
-    this.retry.hidden = true;
+    this.retry.hidden = this.simpleButton.hidden = this.directionsButton.hidden = true;
     this.ring.style.setProperty('--progress', '0%');
-    this.counter.textContent = 'Calibrarea privirii';
+    this.counter.textContent = short ? 'Două zone · 5 puncte' : 'Calibrarea privirii';
     this.title.textContent = 'Privește punctul albastru când apare';
     this.cue.textContent = '2';
     this.feedback.textContent = 'Ține capul drept și camera fixă.';
@@ -179,8 +188,8 @@ export class Camera {
     if (this.drawn !== guide.index) {
       this.drawn = guide.index;
       this.dialog.classList.toggle('lower', y < .4);
-      this.counter.textContent = (guide.checking ? 'Verificare' : 'Calibrare') +
-        ' · ' + (guide.index + 1) + ' din ' + guide.targets.length;
+      this.counter.textContent = guide.retry !== null ? 'Reverificăm un singur punct' :
+        (guide.checking ? 'Verificare' : 'Calibrare') + ' · ' + (guide.index + 1) + ' din ' + guide.targets.length;
       this.title.textContent = 'Privește punctul albastru';
       this.target.style.left = x * 100 + '%';
       this.target.style.top = y * 100 + '%';
@@ -205,7 +214,7 @@ export class Camera {
       this.warming = false;
       this.ring.hidden = true;
       this.preview.getContext('2d')?.clearRect(0, 0, this.preview.width, this.preview.height);
-      this.guide = new GazeCalibration(this.layout());
+      this.guide = new GazeCalibration(this.layout(), this.short);
       this.drawn = -1;
       this.dialog.classList.add('tracking');
       this.target.hidden = false;
@@ -214,14 +223,19 @@ export class Camera {
     if (this.guide) {
       this.guide.update(frame);
       if (!this.guide.done) return this.drawTarget();
-      this.model = this.guide.result;
+      const { result, fallback, problem } = this.guide;
+      this.model = result || fallback;
       this.guide = null;
       this.dialog.classList.remove('tracking', 'lower');
       this.target.hidden = true;
       if (this.model) return this.listen();
-      this.counter.textContent = 'Calibrare imprecisă';
-      this.title.textContent = 'Nu disting suficient de bine tastele';
-      this.feedback.textContent = 'Apropie puțin ecranul. Așază-te cu fața spre lumină și urmărește fiecare punct doar cu ochii. Poți alege și „Patru direcții” în Reglaje.';
+      this.counter.textContent = 'Scrierea cu privirea este oprită';
+      this.title.textContent = 'Camera nu a putut separa zonele';
+      this.feedback.textContent = problem;
+      this.simpleButton.hidden = this.short;
+      this.directionsButton.hidden = false;
+      this.retry.classList.toggle('primary', this.short);
+      this.retry.textContent = this.short ? 'Repetă cele 5 puncte' : 'Repetă calibrarea completă';
       this.retry.hidden = false;
       return;
     }

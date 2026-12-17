@@ -1,3 +1,5 @@
+import { DIRECTIONS } from './keyboard.js';
+
 const alphabet = 'AĂÂBCDEFGHIÎJKLMNOPQRSȘTȚUVWXYZ';
 const commands = {
   marks: 'Semne', space: 'Spațiu', delete: 'Șterge', pause: 'Pauză',
@@ -14,6 +16,50 @@ const icons = {
 const key = (id, span = 1) => ({ id, span });
 const letters = text => [...text].map(id => key(id));
 const actions = ['marks', 'space', 'delete', 'pause'];
+
+// Pe o singură axă despărțim cele patru opțiuni în două perechi. Dacă
+// au rămas doar două opțiuni, fiecare ocupă direct jumătate de ecran.
+export function zoneGrid(editor, axes, pair) {
+  const cols = axes === 'y' ? 1 : 2;
+  const rows = axes === 'x' ? 1 : 2;
+  const options = pair || DIRECTIONS.filter((_, i) => editor.items[i]);
+  const groups = axes === 'xy' ? DIRECTIONS.map((d, i) => editor.items[i] ? [d] : []) :
+    options.length > 2 ? [options.slice(0, 2), options.slice(2)] : [options.slice(0, 1), options.slice(1)];
+  const keys = groups.map((dirs, i) => {
+    const items = dirs.map(d => editor.items[DIRECTIONS.indexOf(d)]);
+    const slow = items.length === 1 && (items[0].action === 'clear' || items[0].label === 'Continuă');
+    return {
+      id: 'zone' + i, dirs, items, slow, x: (i % cols + .5) / cols, y: (Math.floor(i / cols) + .5) / rows,
+      w: 1 / cols, h: 1 / rows,
+    };
+  });
+  return { cols, rows, keys };
+}
+
+function zoneButton({ id, items }) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.dataset.key = id;
+  el.className = 'zone';
+  el.disabled = !items.length;
+  el.classList.toggle('pair', items.length === 2);
+  for (const item of items) {
+    const label = document.createElement('span');
+    label.className = item.action;
+    if (['group', 'trio', 'edit', 'more', 'symbols'].includes(item.action)) {
+      const rows = item.label.length === 8 ? [item.label.slice(0, 4), item.label.slice(4)] :
+        item.rows || [item.label];
+      label.textContent = rows.map(r => [...r].join(' ')).join('\n');
+    } else label.textContent = item.label;
+    if (item.hint) {
+      const hint = document.createElement('small');
+      hint.textContent = item.hint;
+      label.append(hint);
+    }
+    el.append(label);
+  }
+  return el;
+}
 
 // Pozițiile logice sunt independente de spațiile dintre taste.
 function arrange(cols, items) {
@@ -87,16 +133,33 @@ export class GazeBoard {
     this.progress(null, 0);
     this.page = this.pad.dataset.page = page;
     this.back.hidden = page !== 'zoom';
-    this.grid = grid(page, this.portrait.matches, anchor);
+    const zones = page === 'zones';
+    this.pair = zones ? anchor : null;
+    document.body.dataset.zones = zones ? this.axes : '';
+    this.grid = zones ? zoneGrid(this.editor, this.axes, this.pair) : grid(page, this.portrait.matches, anchor);
     const { cols, rows, keys } = this.grid;
     this.pad.style.setProperty('--cols', cols);
     this.pad.style.setProperty('--rows', rows);
-    this.pad.replaceChildren(...keys.map(button));
+    this.pad.replaceChildren(...keys.map(zones ? zoneButton : button));
     this.onLayout();
+  }
+
+  setZones(axes) {
+    if ((axes || null) === (this.axes || null)) return;
+    this.axes = axes;
+    this.editor.home();
+    this.show(axes ? 'zones' : 'letters');
+  }
+
+  get atHome() {
+    return this.page === 'zones' ? !this.pair && this.editor.atHome : this.page === 'letters';
   }
 
   // Zonele sunt recitite doar la schimbarea tastelor, nu la fiecare cadru.
   layout() {
+    if (this.page === 'zones') {
+      return { page: this.page, keys: this.grid.keys.filter(k => k.items.length) };
+    }
     const width = window.innerWidth, height = window.innerHeight;
     const { cols, rows } = this.grid;
     const area = this.pad.getBoundingClientRect();
@@ -125,6 +188,17 @@ export class GazeBoard {
   }
 
   select(id, zoom = false) {
+    if (this.page === 'zones') {
+      if (id === 'back') {
+        if (!this.pair) this.editor.home();
+      } else if (id === 'delete') this.editor.apply({ action: 'delete' });
+      else {
+        const { dirs } = this.grid.keys.find(k => k.id === id);
+        if (dirs.length > 1) return this.show('zones', dirs);
+        this.editor.select(dirs[0]);
+      }
+      return this.show('zones');
+    }
     if (zoom && this.page === 'letters') return this.show('zoom', id);
     if (id === 'marks') return this.show('marks');
     if (id === 'new') return this.show('confirm');
